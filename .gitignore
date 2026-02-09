@@ -1,0 +1,29 @@
+# Build
+[Dd]ebug/
+[Rr]elease/
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# IDE / VS
+.vs/
+*.rsuser
+*.vcxproj.user
+
+# Screenshots (runtime)
+Screenshots/
+**/Screenshots/
+
+# Config with secrets (optional: commit config.json without authToken)
+# config.json
+
+# Cloudflared binary (large, download separately)
+cloudflared*.exe
+
+# OS
+Thumbs.db
+.DS_Store

@@ -1,0 +1,8 @@
+{
+  "prefix": "http://*:5000/",
+  "screenshotsFolder": "Screenshots",
+  "mouseMoveSteps": 20,
+  "minDelayAfterClickMs": 400,
+  "maxDelayAfterClickMs": 1200,
+  "authToken": "token123"
+}

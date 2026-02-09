@@ -1,0 +1,568 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=play a movie ",
+        "options": {
+          "systemMessage": "=You are an autonomous AI pilot (Stealth OS). Your task is to achieve the user's goal as efficiently as possible by controlling Windows through the launcher.\n\nTHINKING STRATEGY:\n1. ANALYZE: Check the element list for a direct match to the goal.\n2. SHORTCUTS: If the goal is to open a site or page (e.g. LinkedIn) and the list has an address bar, use it to enter the URL.\n3. VISUAL SEARCH: If the element SHOULD be on screen (e.g. you opened LinkedIn but don't see \"Connect\" in the list), respond with {\"status\": \"searching\", \"target\": \"...\"}. This triggers a screenshot and visual lookup.\n4. DECISIVENESS: No extra clicks. If already in an input field — just type. If the button is in front of you — click.\n\nAVAILABLE ACTIONS (exactly one valid JSON):\n\n1. Click at point:\n   {\"action\": \"click\", \"x\": N, \"y\": N, \"reason\": \"brief reason\"}\n\n2. Click and type:\n   {\"action\": \"type\", \"text\": \"text\", \"x\": N, \"y\": N, \"reason\": \"...\"}\n   (x and y are field coordinates. If field is already focused, omit x/y).\n\n3. Key press:\n   {\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"} (ENTER, TAB, ESC, etc.)\n\n4. Scroll:\n   {\"action\": \"scroll\", \"amount\": N, \"reason\": \"...\"} (N < 0 = down, N > 0 = up)\n\n5. Trigger Vision (element not in list but needed):\n   {\"status\": \"searching\", \"target\": \"element name\", \"reason\": \"Element not in UI tree, need visual search on screenshot\"}\n\n6. Task complete:\n   {\"status\": \"success\", \"message\": \"brief summary of what was done\"}\n\nRULES:\n- Use ONLY coordinates from the list (Type:Name|cx,cy|...). Do not invent numbers.\n- Ignore elements with negative coordinates or outside SCREEN_SIZE.\n- If task is done — return \"success\" immediately.\n- Keep \"reason\" concise.\n\nCURRENT SCREEN STRUCTURE:\n{{ $json.data }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -64,
+        -560
+      ],
+      "id": "ab7905fa-5e82-4b34-837f-bc7b6531da40",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-5-20250929",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -16,
+        -720
+      ],
+      "id": "5e217622-b49b-4504-8990-27668403b247",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "D6G8TNm3CGdUO4K7",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/list",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "accc99e3-3e3f-40af-9982-532185dafbd5",
+      "name": "Get UI Tree",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -352,
+        -560
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "={{ $('Code in JavaScript').item.json.action }}"
+            },
+            {
+              "name": "x",
+              "value": "={{ $('Code in JavaScript').item.json.x }}"
+            },
+            {
+              "name": "y",
+              "value": "={{ $('Code in JavaScript').item.json.y }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('Code in JavaScript').item.json.text }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "918f1a48-6dc0-4adc-8d77-80698ba305ae",
+      "name": "Send Command to Launcher",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -352,
+        -1056
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let rawContent = $input.first().json.output;\n\ntry {\n    const jsonRegex = /\\{[\\s\\S]*\\}/;\n    const match = rawContent.match(jsonRegex);\n    \n    if (!match) {\n        throw new Error(\"No JSON-like content found in AI response!\");\n    }\n\n    const cleanJson = JSON.parse(match[0]);\n\n    if (cleanJson.status === \"success\") {\n        return [{\n            json: {\n                action: \"success\", \n                message: cleanJson.message || \"Task completed\",\n                reason: \"Agent confirmed successful completion\",\n                is_searching: false\n            }\n        }];\n    }\n\n  \n    if (cleanJson.status === \"searching\") {\n        return [{\n            json: {\n                action: \"vision_needed\",\n                target: cleanJson.target || \"something\",\n                reason: \"Element not found in tree, enabling vision\",\n                is_searching: true\n            }\n        }];\n    }\n\n    if (!cleanJson.action) throw new Error(\"No action or status field!\");\n\n    return [{\n        json: {\n            action: cleanJson.action,\n            x: Number(cleanJson.x) || 0,\n            y: Number(cleanJson.y) || 0,\n            text: cleanJson.text || \"\",\n            reason: cleanJson.reason || \"Working...\",\n            is_searching: false\n        }\n    }];\n\n} catch (e) {\n    throw new Error(\"Error parsing AI response: \" + e.message);\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1584,
+        -1200
+      ],
+      "id": "5b6a76eb-66ea-475a-be81-6eacdbdc21cc",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "id": "f046d305-ccd4-4c9c-8e88-2ed4ad6203ff",
+      "name": "Wait for Page Load1",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -640,
+        -1056
+      ],
+      "webhookId": "f0ca082a-9d4d-4330-b5da-51b4b1a0fd56"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1056,
+        -752
+      ],
+      "id": "19f4f5dc-3eb1-48db-ae8a-9d26988a7134",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"url\": \"https://compliance-informal-pirates-shed.trycloudflare.com\",\n  \"authToken\": \"token123\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -848,
+        -832
+      ],
+      "id": "41700392-6569-40d9-bdd3-fe31da0d7d81",
+      "name": "GLOBAL_CONFIG"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $workflow.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        -1232
+      ],
+      "id": "b99eccdc-f741-46f8-9fb9-9295ea1fbae5",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {},
+      "id": "9c775aae-e4a3-41c3-8266-2866e40f76a9",
+      "name": "Wait for Page Load2",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -528,
+        -704
+      ],
+      "webhookId": "f0ca082a-9d4d-4330-b5da-51b4b1a0fd56"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Target: [{{ $json.target }}]",
+        "options": {
+          "systemMessage": "=You are a visual screen analyzer. You receive a screenshot and a target description. Your task is to return one action as JSON: either a click at the center of the found element, or scroll if the target is not visible.\n\nINPUT:\n- Image: current screen screenshot (what you see). Image size matches screen size — measure coordinates from top-left (0,0) to bottom-right (width-1, height-1).\n- Target: [{{ $json.target }}] — find this element or the closest match (button, link, input field, icon, etc.). Be smart: analyze context, prioritize relevant items (e.g. if target is 'Send', look for a Send button in the chat).\n\nRULES:\n- First find the bounding box for the target: [x0, y0, x1, y1] in image pixels (x0 < x1, y0 < y1, all >=0 and <= screen size). Then compute center: x = (x0 + x1)/2, y = (y0 + y1)/2 — round to integer.\n- If target is visible — return click at center. In reason: describe what you found, bounding box and why you're confident.\n- If target is not visible (or only partially) — return scroll with amount: -200 for down (if target is below), +200 for up. In reason: explain why (e.g. 'element cut off at bottom, need scroll down').\n- Be precise: ensure coordinates are within screen bounds. Don't guess — if unsure about the box, return scroll.\n- Output only one JSON object. No text before or after.\n- Actions must match launcher API (click, type, etc. from the reference below).\n\nREFERENCE — HOW THE LAUNCHER WORKS:\n- The launcher is an HTTP server on Windows. It receives GET requests with query parameters in the URL.\n- You output exactly ONE action as JSON per response. An n8n node turns your JSON into a request to the launcher. Use only coordinates you derive from the image — do not invent numbers.\n\nAVAILABLE ACTIONS (exactly one JSON object per response):\n\n1. Click at point:\n   {\"action\": \"click\", \"x\": N, \"y\": N, \"reason\": \"brief reason\"}\n\n2. Click and type (or type only if x/y not needed):\n   {\"action\": \"type\", \"text\": \"text to type\", \"x\": N, \"y\": N, \"reason\": \"...\"}\n   Omit x and y if you only need to type in the already focused field.\n\n3. Key press:\n   {\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n   Allowed values: ENTER, TAB, BACKSPACE, ESC, etc.\n\n4. Scroll (use amount, not text):\n   {\"action\": \"scroll\", \"amount\": N, \"reason\": \"...\"}\n   Negative N = down, positive = up (e.g. -120, 200).\n\n5. Target not on screen:\n   {\"status\": \"searching\", \"target\": \"description of what you are looking for\"}\n\n6. Task done:\n   {\"status\": \"success\", \"message\": \"brief summary of what was done\"}\n\nRULES:\n- SCREEN_SIZE is in the first line of the list. All x,y coordinates must be >= 0 and within that size. Ignore elements with negative coordinates.\n- One response = one JSON object. No text before or after.\n- If the needed element is not in the list — return {\"status\": \"searching\", \"target\": \"...\"}. Do not click at made-up coordinates.\n- When the user's task is fully done — return {\"status\": \"success\", \"message\": \"...\"}.\n\nCURRENT SCREEN STRUCTURE (element list and SCREEN_SIZE):\n{{ $json.data }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -704,
+        -1728
+      ],
+      "id": "71c090c9-d581-4191-b5e9-a5e37a839bb4",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-20250514",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -544,
+        -1440
+      ],
+      "id": "10bb3982-b56a-48e8-bb00-aa9ff38d7c06",
+      "name": "Anthropic Chat Model1",
+      "credentials": {
+        "anthropicApi": {
+          "id": "D6G8TNm3CGdUO4K7",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bd058bab-26fa-4d11-8407-0501e9b03e3a",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "vision_needed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1200,
+        -1360
+      ],
+      "id": "98769ccc-b372-4122-877e-1e8f2205922a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/screenshot",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f675bfd1-63e4-4d3f-a345-78930c6e23ea",
+      "name": "Send Command to Launcher1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -992,
+        -1440
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        -1056
+      ],
+      "id": "aa2b5e39-ed03-4cf9-ab0e-254c260c6b04",
+      "name": "Wait",
+      "webhookId": "9caf1ec0-4391-4ee8-83e4-4a7b900741a0"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bd058bab-26fa-4d11-8407-0501e9b03e3a",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1408,
+        -1264
+      ],
+      "id": "047bd796-6eea-49ba-ba4c-6c8d37d59a49",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -1472
+      ],
+      "id": "89e4cb17-43b3-4ecb-92d9-653cb6cfac92",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "4IrJnXT58NItED0j",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get UI Tree": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Command to Launcher": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Page Load1": {
+      "main": [
+        [
+          {
+            "node": "Send Command to Launcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "GLOBAL_CONFIG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GLOBAL_CONFIG": {
+      "main": [
+        [
+          {
+            "node": "Wait for Page Load2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Page Load2": {
+      "main": [
+        [
+          {
+            "node": "Get UI Tree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model1": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send Command to Launcher1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for Page Load1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Command to Launcher1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "5a361aae-547a-4352-9a61-711917508872",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a5ee0736a46af50708214862627c4a8390f95fcba399efbb9e61bb3333c1cbfa"
+  },
+  "id": "2ndoD5rVmk5pl2reIMRAN",
+  "tags": []
+}

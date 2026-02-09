@@ -1,0 +1,49 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Indext.Stealth.Launcher
+{
+    public class ServerConfig
+    {
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true,
+            WriteIndented = true
+        };
+
+        public static ServerConfig Load()
+        {
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string path = Path.Combine(baseDir, "config.json");
+            if (!File.Exists(path))
+                return new ServerConfig();
+            try
+            {
+                string json = File.ReadAllText(path);
+                return JsonSerializer.Deserialize<ServerConfig>(json, JsonOptions) ?? new ServerConfig();
+            }
+            catch
+            {
+                return new ServerConfig();
+            }
+        }
+        [JsonPropertyName("prefix")]
+        public string Prefix { get; set; } = "http://*:5000/";
+
+        [JsonPropertyName("screenshotsFolder")]
+        public string ScreenshotsFolder { get; set; } = "Screenshots";
+
+        [JsonPropertyName("mouseMoveSteps")]
+        public int MouseMoveSteps { get; set; } = 20;
+
+        [JsonPropertyName("minDelayAfterClickMs")]
+        public int MinDelayAfterClickMs { get; set; } = 400;
+
+        [JsonPropertyName("maxDelayAfterClickMs")]
+        public int MaxDelayAfterClickMs { get; set; } = 1200;
+
+        [JsonPropertyName("authToken")]
+        public string AuthToken { get; set; } = "";
+    }
+}
