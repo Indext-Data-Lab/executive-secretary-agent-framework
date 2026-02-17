@@ -8,7 +8,7 @@
 *.suo
 *.userosscache
 *.sln.docstates
-
+build.txt
 # IDE / VS
 .vs/
 *.rsuser

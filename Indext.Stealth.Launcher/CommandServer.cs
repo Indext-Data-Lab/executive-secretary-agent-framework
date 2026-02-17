@@ -1,15 +1,30 @@
 using System;
+using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.IO;
+using System.Windows.Automation;
 
 namespace Indext.Stealth.Launcher
 {
     public class CommandServer
     {
+        private const int MONITOR_DEFAULTTOPRIMARY = 1;
+        private const int MDT_EFFECTIVE_DPI = 0;
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetDesktopWindow();
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+
+        [DllImport("Shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
         private readonly HttpListener _listener;
         private readonly InputSimulator _actor;
         private readonly ServerConfig _config;
@@ -91,9 +106,75 @@ namespace Indext.Stealth.Launcher
                 }
                 if (path.EndsWith("/list"))
                 {
-                    UIAnalyzer analyzer = new UIAnalyzer();
-                    string list = analyzer.GetElementList();
-                    await SendTextResponse(response, list);
+                    Console.WriteLine("Request received: /list");
+                    var list = new System.Text.StringBuilder();
+                    string url = "", title = "";
+                    if (_config.CdpPort > 0)
+                    {
+                        (url, title) = await DomAnalyzer.GetCurrentPageInfoAsync(_config.CdpPort);
+                        try
+                        {
+                            var domList = await DomAnalyzer.GetDomElementListAsync(_config.CdpPort);
+                            if (!string.IsNullOrEmpty(domList))
+                                list.AppendLine(domList);
+                        }
+                        catch (TypeInitializationException) { }
+                        catch (Exception) { }
+                    }
+                    list.AppendLine("CURRENT_URL_ADDRESS: " + (url ?? ""));
+                    list.AppendLine("CURRENT_TAB: " + (title ?? ""));
+                    if (_config.CdpPort > 0)
+                    {
+                        try
+                        {
+                            var (scrollX, scrollY, focusedInput) = await DomAnalyzer.GetScrollAndFocusAsync(_config.CdpPort);
+                            list.AppendLine("SCROLL_X: " + scrollX);
+                            list.AppendLine("SCROLL_Y: " + scrollY);
+                            list.AppendLine("FOCUSED_INPUT: " + (focusedInput ?? "(none)"));
+                        }
+                        catch (Exception) { }
+                    }
+                    list.AppendLine();
+                    try
+                    {
+                        UIAnalyzer analyzer = new UIAnalyzer();
+                        list.Append(analyzer.GetElementList());
+                    }
+                    catch (TypeInitializationException) { }
+                    catch (Exception) { }
+                    await SendTextResponse(response, list.ToString());
+                }
+                else if (path.EndsWith("/search-url"))
+                {
+                    string? urlParam = request.QueryString?["url"];
+                    string? qParam = request.QueryString?["q"];
+                    string? navigateUrl = null;
+                    if (!string.IsNullOrWhiteSpace(urlParam))
+                    {
+                        navigateUrl = urlParam.Trim();
+                        if (!navigateUrl.Contains("://"))
+                            navigateUrl = "https://" + navigateUrl;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(qParam))
+                        navigateUrl = "https://www.google.com/search?q=" + Uri.EscapeDataString(qParam.Trim());
+
+                    if (string.IsNullOrEmpty(navigateUrl))
+                    {
+                        await SendTextResponse(response, "Error: provide query parameter url= or q= (search query)", 400);
+                        return;
+                    }
+                    if (_config.CdpPort <= 0)
+                    {
+                        await SendTextResponse(response, "Error: CDP required; set cdpPort in config.json", 501);
+                        return;
+                    }
+                    bool ok = await DomAnalyzer.NavigateToAsync(_config.CdpPort, navigateUrl);
+                    if (!ok)
+                    {
+                        await SendTextResponse(response, "Error: navigation failed (is browser running with --remote-debugging-port=" + _config.CdpPort + "?)", 502);
+                        return;
+                    }
+                    await SendTextResponse(response, "OK\nnavigated: " + navigateUrl);
                 }
                 else if (path.EndsWith("/screenshot"))
                 {
@@ -105,6 +186,42 @@ namespace Indext.Stealth.Launcher
                         return;
                     }
                     await SendFileResponse(response, filePath, "image/png");
+                }
+                else if (path.EndsWith("/wait-for-load"))
+                {
+                    Console.WriteLine("Request: /wait-for-load");
+
+                    int timeoutMs = 30000;
+                    string? timeoutStr = request.QueryString?["timeout"];
+                    if (!string.IsNullOrEmpty(timeoutStr) && int.TryParse(timeoutStr, out int t) && t > 0)
+                        timeoutMs = t;
+                    int settleMs = 600;
+                    string? settleStr = request.QueryString?["settle"];
+                    if (!string.IsNullOrEmpty(settleStr) && int.TryParse(settleStr, out int s) && s >= 0)
+                        settleMs = s;
+
+                    bool success = _config.CdpPort > 0
+                        ? await DomAnalyzer.WaitForLoadAsync(_config.CdpPort, timeoutMs, settleMs)
+                        : await WaitForPageLoadAsync(timeoutMs);
+
+                    string responseText;
+                    if (success)
+                    {
+                        string url = "";
+                        if (_config.CdpPort > 0)
+                        {
+                            var (u, _) = await DomAnalyzer.GetCurrentPageInfoAsync(_config.CdpPort);
+                            if (!string.IsNullOrEmpty(u)) url = u;
+                        }
+                        responseText = string.IsNullOrEmpty(url)
+                            ? "Page loaded\nstatus: complete"
+                            : $"Page {url} loaded\nstatus: complete";
+                    }
+                    else
+                        responseText = $"Timeout after {timeoutMs} ms\nstatus: timeout";
+
+                    await SendTextResponse(response, responseText, success ? 200 : 504);
+                    return;
                 }
                 else
                 {
@@ -125,36 +242,49 @@ namespace Indext.Stealth.Launcher
             string? xRaw = request.QueryString?["x"];
             string? yRaw = request.QueryString?["y"];
 
-            if (action == "type" && !string.IsNullOrEmpty(text))
+
+            bool isNormalized = request.QueryString?["isNormalized"]?.ToLower() == "true";
+
+            if (!string.IsNullOrEmpty(xRaw) && !string.IsNullOrEmpty(yRaw))
             {
                 if (double.TryParse(xRaw, CultureInfo.InvariantCulture, out double x) &&
                     double.TryParse(yRaw, CultureInfo.InvariantCulture, out double y))
                 {
-                    _actor.ClickAt((int)x, (int)y);
-                    await Task.Delay(500);
-                }
-                _actor.TypeText(text);
-            }
+                    double scale = GetPrimaryMonitorScale();
+                    int finalX = (int)x;
+                    int finalY = (int)y;
 
+                    if (isNormalized)
+                    {
+                        var bounds = Screen.PrimaryScreen!.Bounds;
+                        finalX = (int)(x * bounds.Width);
+                        finalY = (int)(y * bounds.Height);
+                    }
+
+                    finalX = (int)Math.Round(finalX * scale);
+                    finalY = (int)Math.Round(finalY * scale);
+
+                    if (action == "type" && !string.IsNullOrEmpty(text))
+                    {
+                        _actor.ClickAt(finalX, finalY);
+                        await Task.Delay(500);
+                        _actor.TypeText(text);
+                    }
+                    else
+                    {
+                        _actor.ClickAt(finalX, finalY);
+                    }
+                }
+            }
             else if (action == "key" && !string.IsNullOrEmpty(text))
             {
                 _actor.PressKey(text);
             }
-
             else if (action == "scroll")
             {
                 string? amountRaw = request.QueryString?["amount"] ?? text;
                 if (!string.IsNullOrEmpty(amountRaw) && int.TryParse(amountRaw, out int scrollAmount))
                     _actor.Scroll(scrollAmount);
-            }
-
-            else if (!string.IsNullOrEmpty(xRaw) && !string.IsNullOrEmpty(yRaw))
-            {
-                if (double.TryParse(xRaw, CultureInfo.InvariantCulture, out double x) &&
-                    double.TryParse(yRaw, CultureInfo.InvariantCulture, out double y))
-                {
-                    _actor.ClickAt((int)x, (int)y);
-                }
             }
         }
 
@@ -183,6 +313,80 @@ namespace Indext.Stealth.Launcher
                 response.OutputStream.Close();
             }
             catch { }
+        }
+    
+        private async Task<bool> WaitForPageLoadAsync(int timeoutMs = 3000)
+        {
+            const int POLL_INTERVAL_MS = 400;
+            var stopwatch = Stopwatch.StartNew();
+
+            while (stopwatch.ElapsedMilliseconds < timeoutMs)
+            {
+                string? state = GetBrowserReadyState();
+                if (state == "complete")
+                {
+                    Console.WriteLine("Page load complete detected");
+                    await Task.Delay(600); 
+                    return true;
+                }
+
+                await Task.Delay(POLL_INTERVAL_MS);
+            }
+
+            Console.WriteLine($"Page load timeout after {timeoutMs} ms");
+            return false;
+        }
+
+        private static double GetPrimaryMonitorScale()
+        {
+            try
+            {
+                IntPtr hwnd = GetDesktopWindow();
+                IntPtr hMon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
+                if (hMon == IntPtr.Zero) return 1.0;
+                if (GetDpiForMonitor(hMon, MDT_EFFECTIVE_DPI, out uint dpiX, out _) != 0) return 1.0;
+                if (dpiX == 0) return 1.0;
+                return dpiX / 96.0;
+            }
+            catch
+            {
+                return 1.0;
+            }
+        }
+
+        private string? GetBrowserReadyState()
+        {
+            try
+            {
+                var browser = GetActiveBrowserWindow();
+                if (browser == null) return null;
+
+             
+                var progressBar = browser.FindFirst(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.AutomationIdProperty, "progressBar")); 
+
+                if (progressBar != null && progressBar.Current.IsEnabled)
+                    return "loading";
+
+                return "complete";
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private AutomationElement? GetActiveBrowserWindow()
+        {
+            var processes = Process.GetProcessesByName("msedge")
+                .Concat(Process.GetProcessesByName("chrome"))
+                .Where(p => p.MainWindowHandle != IntPtr.Zero)
+                .OrderByDescending(p => p.StartTime) 
+                .FirstOrDefault();
+
+            return processes != null
+                ? AutomationElement.FromHandle(processes.MainWindowHandle)
+                : null;
         }
     }
 }

@@ -4,6 +4,30 @@
 
 ---
 
+## Quick start (n8n + ngrok)
+
+1. **Install/run n8n** and open your workflow.
+2. **Expose the launcher with ngrok:** in a terminal run:
+   ```bash
+   .\ngrok.exe http 5050
+   ```
+   Copy the HTTPS URL ngrok shows (e.g. `https://xxxx.ngrok-free.app`).
+3. **Set port 5050 in launcher config:** in `Indext.Stealth.Launcher\config.json` set:
+   ```json
+   "prefix": "http://*:5050/"
+   ```
+4. **Start Edge with remote debugging** (needed for DOM in `/list`, `/search-url`, `/wait-for-load`). Run Edge like this (Win-R):
+   ```bash
+   msedge.exe --remote-debugging-port=9222
+   ```
+   In `config.json` set `"cdpPort": 9222` (same port).
+5. **In n8n**, in the **GLOBAL_CONFIG** node, set the **url** to the ngrok URL you got (e.g. `https://xxxx.ngrok-free.app`). Optionally set **authToken** and the same value in `config.json`.
+6. **Run the launcher as Administrator:** start `Indext.Stealth.Launcher.exe` (right‑click → Run as administrator).
+
+After that, n8n can call the launcher via the ngrok URL (e.g. `https://xxxx.ngrok-free.app/list`, `/screenshot`, etc.).
+
+---
+
 ## Disclaimer / Legal
 
 This tool is for **research and education only** (Windows UI Automation, accessibility). Using it to automate specific platforms (e.g. LinkedIn) may violate their terms of service. The authors are not responsible for account blocks or other consequences. Positioned as a “smart bridge” between browser and CRM/orchestrator for assisted data entry, not mass outreach.
@@ -67,8 +91,10 @@ Base URL: `http://localhost:5000` (or your cloudflared URL). All GET.
 
 | Path | Description |
 |------|-------------|
-| `/list` | UI elements of the Edge window (buttons, inputs, links, etc.) + screen size. |
+| `/list` | UI elements of the Edge window (buttons, inputs, links, etc.) + screen size. With **cdpPort** set: first lines are **CURRENT_URL_ADDRESS** and **CURRENT_TAB** (current page URL and tab title), then DOM elements from the active tab. |
 | `/screenshot` | Screenshot (PNG) as file. Only the last 5 files are kept on disk. |
+| `/wait-for-load` | Waits for the page to finish loading. With **cdpPort**: polls `document.readyState === 'complete'` via CDP + short settle delay. Returns `Page [url] loaded` and `status: complete` or timeout. Params: `timeout` (ms, default 30000), `settle` (ms after load, default 600). |
+| `/search-url` | Navigate the current tab. **Requires cdpPort.** Params: `url=` (full URL or domain, e.g. `lapudrug.ru` → `https://lapudrug.ru`) or `q=` (search query → Google search). |
 | `/status` | Server status: `running` and uptime in seconds. |
 | `/shutdown` | Graceful shutdown (responds OK then stops). |
 
@@ -85,6 +111,10 @@ Full URL examples:
 
 - `http://localhost:5000/list`
 - `http://localhost:5000/screenshot`
+- `http://localhost:5000/wait-for-load` — wait for page load (optional: `?timeout=15000&settle=800`)
+- `http://localhost:5000/search-url?url=https://example.com` — go to URL
+- `http://localhost:5000/search-url?url=lapudrug.ru` — go to site (https added automatically)
+- `http://localhost:5000/search-url?q=News` — open Google search
 - `http://localhost:5000/status`
 - `http://localhost:5000/?x=100&y=200`
 - `http://localhost:5000/?action=type&text=Hello`
@@ -105,11 +135,17 @@ Place **`config.json`** next to the exe (copy from repo if needed):
   "mouseMoveSteps": 20,
   "minDelayAfterClickMs": 400,
   "maxDelayAfterClickMs": 1200,
-  "authToken": ""
+  "authToken": "",
+  "cdpPort": 0
 }
 ```
 
-If **`authToken`** is non-empty, all requests must include header **`X-Stealth-Token`** with that value; otherwise 403.
+- **authToken**: if non-empty, all requests must include header **`X-Stealth-Token`** with that value; otherwise 403.
+- **cdpPort**: if set to a positive port (e.g. `9222`), the launcher uses Chrome DevTools Protocol (CDP) for:
+  - **`/list`** — adds **CURRENT_URL_ADDRESS** and **CURRENT_TAB** at the top and fetches DOM elements (links, buttons, inputs, etc.) under `--- DOM ---`.
+  - **`/search-url`** — navigates the current tab to a URL or search query (required).
+  - **`/wait-for-load`** — waits for `document.readyState === 'complete'` and returns the loaded page URL.
+  Start Edge with remote debugging: `msedge.exe --remote-debugging-port=9222` (use the same port as in config). If 0 or omitted, only UI Automation is used and `/search-url` is unavailable.
 
 ---
 
@@ -128,7 +164,7 @@ If **`authToken`** is non-empty, all requests must include header **`X-Stealth-T
 Indext.Stealth.Launcher/
 ├── Indext.Stealth.Launcher/
 │   ├── Program.cs, CommandServer.cs, InputSimulator.cs
-│   ├── UIAnalyzer.cs, ScreenCapturer.cs, ServerConfig.cs
+│   ├── UIAnalyzer.cs, DomAnalyzer.cs, ScreenCapturer.cs, ServerConfig.cs
 │   └── config.json
 ├── n8n/
 ├── README.md

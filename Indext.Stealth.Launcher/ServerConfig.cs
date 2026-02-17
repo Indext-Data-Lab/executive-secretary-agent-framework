@@ -45,5 +45,8 @@ namespace Indext.Stealth.Launcher
 
         [JsonPropertyName("authToken")]
         public string AuthToken { get; set; } = "";
+
+        [JsonPropertyName("cdpPort")]
+        public int CdpPort { get; set; } = 0;
     }
 }

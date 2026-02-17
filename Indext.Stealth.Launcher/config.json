@@ -1,8 +1,9 @@
 {
-  "prefix": "http://*:5000/",
+  "prefix": "http://*:5050/",
   "screenshotsFolder": "Screenshots",
   "mouseMoveSteps": 20,
   "minDelayAfterClickMs": 400,
   "maxDelayAfterClickMs": 1200,
-  "authToken": "token123"
+  "authToken": "",
+  "cdpPort": 9222
 }
