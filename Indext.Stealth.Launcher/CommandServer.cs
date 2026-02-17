@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -107,7 +109,8 @@ namespace Indext.Stealth.Launcher
                 if (path.EndsWith("/list"))
                 {
                     Console.WriteLine("Request received: /list");
-                    var list = new System.Text.StringBuilder();
+                    string domBlock = "";
+                    string uiaBlock = "";
                     string url = "", title = "";
                     if (_config.CdpPort > 0)
                     {
@@ -115,12 +118,24 @@ namespace Indext.Stealth.Launcher
                         try
                         {
                             var domList = await DomAnalyzer.GetDomElementListAsync(_config.CdpPort);
-                            if (!string.IsNullOrEmpty(domList))
-                                list.AppendLine(domList);
+                            if (!string.IsNullOrEmpty(domList)) domBlock = domList;
                         }
                         catch (TypeInitializationException) { }
                         catch (Exception) { }
                     }
+                    try
+                    {
+                        UIAnalyzer analyzer = new UIAnalyzer();
+                        uiaBlock = analyzer.GetElementList() ?? "";
+                    }
+                    catch (TypeInitializationException) { }
+                    catch (Exception) { }
+
+                    var (mergedLines, screenSizeLine) = MergeElementLists(domBlock, uiaBlock);
+                    var list = new StringBuilder();
+                    list.AppendLine("--- DOM ---");
+                    foreach (var line in mergedLines)
+                        list.AppendLine(line);
                     list.AppendLine("CURRENT_URL_ADDRESS: " + (url ?? ""));
                     list.AppendLine("CURRENT_TAB: " + (title ?? ""));
                     if (_config.CdpPort > 0)
@@ -135,13 +150,8 @@ namespace Indext.Stealth.Launcher
                         catch (Exception) { }
                     }
                     list.AppendLine();
-                    try
-                    {
-                        UIAnalyzer analyzer = new UIAnalyzer();
-                        list.Append(analyzer.GetElementList());
-                    }
-                    catch (TypeInitializationException) { }
-                    catch (Exception) { }
+                    if (!string.IsNullOrEmpty(screenSizeLine))
+                        list.AppendLine(screenSizeLine);
                     await SendTextResponse(response, list.ToString());
                 }
                 else if (path.EndsWith("/search-url"))
@@ -335,6 +345,76 @@ namespace Indext.Stealth.Launcher
 
             Console.WriteLine($"Page load timeout after {timeoutMs} ms");
             return false;
+        }
+
+        private const int DedupeRadiusPx = 25;
+
+        private static (List<string> mergedLines, string? screenSizeLine) MergeElementLists(string domBlock, string uiaBlock)
+        {
+            var screenSizeLine = (string?)null;
+            var entries = new List<(int cx, int cy, string line, bool isDom, bool hasInfo)>();
+
+            foreach (var rawLine in (domBlock ?? "").Split('\n'))
+            {
+                var line = rawLine.Trim();
+                if (string.IsNullOrEmpty(line) || line.StartsWith("---")) continue;
+                if (TryParseElementLine(line, out int cx, out int cy, out bool isDom, out bool hasInfo))
+                    entries.Add((cx, cy, line, isDom, hasInfo));
+            }
+
+            var uiaLines = (uiaBlock ?? "").Split('\n');
+            for (int i = 0; i < uiaLines.Length; i++)
+            {
+                var line = uiaLines[i].Trim();
+                if (string.IsNullOrEmpty(line)) continue;
+                if (line.StartsWith("SCREEN_SIZE:", StringComparison.OrdinalIgnoreCase))
+                {
+                    screenSizeLine = line;
+                    continue;
+                }
+                if (line.StartsWith("Edge not found") || line.StartsWith("Window not found"))
+                    continue;
+                if (TryParseElementLine(line, out int cx, out int cy, out bool isDom, out bool hasInfo))
+                    entries.Add((cx, cy, line, isDom, hasInfo));
+            }
+
+            var sorted = entries.OrderByDescending(e => e.hasInfo).ThenByDescending(e => e.isDom).ToList();
+            var merged = new List<string>();
+            foreach (var e in sorted)
+            {
+                bool tooClose = merged.Any(m =>
+                {
+                    if (!TryParseElementLine(m, out int mx, out int my, out _, out _)) return false;
+                    int dx = e.cx - mx, dy = e.cy - my;
+                    return dx * dx + dy * dy <= DedupeRadiusPx * DedupeRadiusPx;
+                });
+                if (!tooClose)
+                    merged.Add(e.line);
+            }
+
+            merged.Sort((a, b) =>
+            {
+                TryParseElementLine(a, out int ax, out int ay, out _, out _);
+                TryParseElementLine(b, out int bx, out int by, out _, out _);
+                int c = ay.CompareTo(by);
+                return c != 0 ? c : ax.CompareTo(bx);
+            });
+            return (merged, screenSizeLine);
+        }
+
+        private static bool TryParseElementLine(string line, out int cx, out int cy, out bool isDom, out bool hasInfo)
+        {
+            cx = 0; cy = 0; isDom = false; hasInfo = false;
+            var parts = line.Split('|');
+            if (parts.Length != 3) return false;
+            var typeName = parts[0].Split(new[] { ':' }, 2);
+            if (typeName.Length != 2) return false;
+            var coords = parts[1].Split(',');
+            if (coords.Length != 2 || !int.TryParse(coords[0], out cx) || !int.TryParse(coords[1], out cy)) return false;
+            string type = typeName[0], name = typeName[1];
+            isDom = type.Length > 0 && char.IsLower(type[0]);
+            hasInfo = name != "[Unnamed]" && !string.IsNullOrWhiteSpace(name);
+            return true;
         }
 
         private static double GetPrimaryMonitorScale()
