@@ -48,5 +48,25 @@ namespace Indext.Stealth.Launcher
 
         [JsonPropertyName("cdpPort")]
         public int CdpPort { get; set; } = 0;
+
+        /// <summary>
+        /// Parsed listen port from Prefix (e.g. "http://*:5050/" -> 5050).
+        /// </summary>
+        public int ListenPort
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(Prefix)) return 5000;
+                try
+                {
+                    var uri = new Uri(Prefix);
+                    return uri.Port > 0 ? uri.Port : 5000;
+                }
+                catch
+                {
+                    return 5000;
+                }
+            }
+        }
     }
 }

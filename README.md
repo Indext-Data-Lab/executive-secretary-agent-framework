@@ -51,9 +51,36 @@ This tool is for **research and education only** (Windows UI Automation, accessi
    ```
    Or run `Indext.Stealth.Launcher.exe` from `bin\Debug\net8.0-windows\`.
 
-2. Console will show the listen address and `Ctrl+C to stop.`
+2. At startup the **wizard** asks (see [Local launch](#local-launch) for details):
+   - Launch Microsoft Edge with remote debugging? (y/n)
+   - Ngrok: start ngrok / enter existing URL / skip
+   - Docker (n8n): run container / show command / skip
 
-3. **Stop:** `Ctrl+C` (graceful shutdown) or `GET /shutdown`.
+3. Console will show the listen address and `Ctrl+C to stop.`
+
+4. **Stop:** `Ctrl+C` (graceful shutdown) or `GET /shutdown`.
+
+---
+
+## Local launch
+
+When you run the launcher, it does **not** start the server immediately. First, an interactive wizard runs in the console:
+
+1. **Microsoft Edge**  
+   - `y` — runs `msedge.exe --remote-debugging-port=9222` (port from `config.json` → `cdpPort` if set).  
+   - `n` or Enter — skip.
+
+2. **Ngrok**  
+   - `1` — start `ngrok http [port]` (port from `config.json` → `prefix`, e.g. `http://*:5050/` → 5050). The app tries to read the public URL from the ngrok local API (127.0.0.1:4040). If ngrok is not authenticated, you will be asked for an API token; the app runs `ngrok config add-authtoken <token>`, then you can restart and choose 1 again.  
+   - `2` — enter an existing ngrok URL (e.g. if you already started ngrok in another terminal).  
+   - `3` or Enter — skip.
+
+3. **Docker (n8n)**  
+   - `1` — run `docker run ... n8nio/n8n` with the current ngrok (or entered) URL as `N8N_HOST`, `WEBHOOK_URL`, `N8N_EDITOR_BASE_URL`. If no URL was set, the container is started without these env vars.  
+   - `2` — print the same `docker run` command in the console for you to run manually.  
+   - `3` or Enter — skip; only the launcher server starts.
+
+After the wizard, the HTTP server starts. All prompts support colored output; errors are shown in red.
 
 ---
 
@@ -87,7 +114,7 @@ Other nodes read the base URL (and token if needed) from GLOBAL_CONFIG. Where to
 
 ## Endpoints
 
-Base URL: `http://localhost:5000` (or your cloudflared URL). All GET.
+Base URL: `http://localhost:5000` (or your cloudflared/ngrok URL). All GET.
 
 | Path | Description |
 |------|-------------|
@@ -95,7 +122,8 @@ Base URL: `http://localhost:5000` (or your cloudflared URL). All GET.
 | `/screenshot` | Screenshot (PNG) as file. Only the last 5 files are kept on disk. |
 | `/wait-for-load` | Waits for the page to finish loading. With **cdpPort**: polls `document.readyState === 'complete'` via CDP + short settle delay. Returns `Page [url] loaded` and `status: complete` or timeout. Params: `timeout` (ms, default 30000), `settle` (ms after load, default 600). |
 | `/search-url` | Navigate the current tab. **Requires cdpPort.** Params: `url=` (full URL or domain, e.g. `lapudrug.ru` → `https://lapudrug.ru`) or `q=` (search query → Google search). |
-| `/status` | Server status: `running` and uptime in seconds. |
+| `/status` | Server status as **JSON**: `running`, `uptime_seconds`, `msedge_running` (is Edge process with window running), `cdp_working` (CDP responds on `cdp_port`), `cdp_port` (from config, 0 if disabled). |
+| `/help` | List of all available commands and actions (plain text). |
 | `/shutdown` | Graceful shutdown (responds OK then stops). |
 
 **Actions** (query params):
@@ -115,7 +143,8 @@ Full URL examples:
 - `http://localhost:5000/search-url?url=https://example.com` — go to URL
 - `http://localhost:5000/search-url?url=lapudrug.ru` — go to site (https added automatically)
 - `http://localhost:5000/search-url?q=News` — open Google search
-- `http://localhost:5000/status`
+- `http://localhost:5000/status` — JSON: `running`, `uptime_seconds`, `msedge_running`, `cdp_working`, `cdp_port`
+- `http://localhost:5000/help` — list all commands
 - `http://localhost:5000/?x=100&y=200`
 - `http://localhost:5000/?action=type&text=Hello`
 - `http://localhost:5000/?action=type&text=Hello&x=300&y=400`

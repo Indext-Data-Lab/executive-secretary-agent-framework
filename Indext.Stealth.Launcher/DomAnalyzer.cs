@@ -21,12 +21,85 @@ namespace Indext.Stealth.Launcher
   var sel = 'a, button, input, textarea, img, [role=""button""], [contenteditable=""true""], select, [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3';
   var nodes = document.querySelectorAll(sel);
   var out = [];
-  for (var i = 0; i < Math.min(nodes.length, 150); i++) {
+
+  // —обираем только заголовки таблиц, чтобы мапить td -> th
+  var labelSel = 'th';
+  var labelNodes = document.querySelectorAll(labelSel);
+  var labels = [];
+  for (var li = 0; li < labelNodes.length; li++) {
+    var le = labelNodes[li];
+    var txt = (le.innerText || le.textContent || '').toString().trim();
+    if (!txt) continue;
+    var lr = le.getBoundingClientRect();
+    if (lr.width < 5 || lr.height < 5) continue;
+    labels.push({
+      text: txt.substring(0, 80).replace(/\|/g,' ').replace(/\r?\n/g,' '),
+      cx: lr.left + lr.width / 2,
+      cy: lr.top + lr.height / 2,
+      tag: le.tagName.toLowerCase()
+    });
+  }
+
+  var headers = labels.filter(function(l) { return l.tag === 'th'; });
+
+  function findHeaderForCell(r) {
+    if (!headers.length) return null;
+    var cx = r.left + r.width / 2;
+    var best = null;
+    var bestDx = Infinity;
+    for (var i = 0; i < headers.length; i++) {
+      var h = headers[i];
+      if (h.cy > r.top) continue;
+      var dx = Math.abs(h.cx - cx);
+      if (dx < bestDx) {
+        bestDx = dx;
+        best = h;
+      }
+    }
+    return best;
+  }
+
+  var scrollX = window.scrollX || window.pageXOffset || 0;
+  var scrollY = window.scrollY || window.pageYOffset || 0;
+  var viewportWidth = window.innerWidth || document.documentElement.clientWidth;
+  var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+  
+  for (var i = 0; i < Math.min(nodes.length, 300); i++) {
     var r = nodes[i].getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
-    var name = (nodes[i].innerText || nodes[i].value || nodes[i].getAttribute('aria-label') || nodes[i].getAttribute('alt') || nodes[i].getAttribute('title') || nodes[i].placeholder || nodes[i].name || nodes[i].id || '').toString().substring(0, 80);
+
+    var isVisible = (
+      r.right > 0 &&
+      r.left < viewportWidth &&
+      r.bottom > 0 &&
+      r.top < viewportHeight
+    );
+    
+
+    var style = window.getComputedStyle(nodes[i]);
+    var isFixedOrSticky = (style.position === 'fixed' || style.position === 'sticky');
+
+    var rawName = (nodes[i].innerText || nodes[i].value || nodes[i].getAttribute('aria-label') || nodes[i].getAttribute('alt') || nodes[i].getAttribute('title') || nodes[i].placeholder || nodes[i].name || nodes[i].id || '').toString().substring(0, 80);
+    var name = rawName;
     if (!name) name = '[Unnamed]';
-    out.push({ tag: nodes[i].tagName.toLowerCase(), name: name.replace(/\|/g,' ').replace(/\r?\n/g,' '), left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) });
+
+  
+    if (nodes[i].tagName === 'TD') {
+      var header = findHeaderForCell(r);
+      if (header && header.text) {
+        name = header.text;
+      }
+    }
+
+    out.push({ 
+      tag: nodes[i].tagName.toLowerCase(), 
+      name: name.replace(/\|/g,' ').replace(/\r?\n/g,' '), 
+      left: Math.round(r.left), 
+      top: Math.round(r.top), 
+      width: Math.round(r.width), 
+      height: Math.round(r.height),
+      visible: (isVisible || isFixedOrSticky)  
+    });
   }
   return JSON.stringify(out);
 })()
@@ -143,13 +216,26 @@ namespace Indext.Stealth.Launcher
             const string script = @"(function(){
   var sx = window.scrollX || document.documentElement.scrollLeft || 0;
   var sy = window.scrollY || document.documentElement.scrollTop || 0;
+  var maxScrollY = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+  var canScrollDown = (maxScrollY > 0) && (sy < maxScrollY - 5);  // -5px tolerance ШШШ floating point
+
   var el = document.activeElement;
   var focusInfo = '';
-  if (el && ['INPUT','TEXTAREA','SELECT','BUTTON'].indexOf(el.tagName) !== -1) {
-    var name = (el.name || el.id || el.placeholder || el.type || (el.value && el.value.toString().substring(0,40)) || '').toString().substring(0, 80);
-    focusInfo = el.tagName.toLowerCase() + ':' + (name || '[focused]');
+  var focusValue = '';
+  if (el && ['INPUT','TEXTAREA','SELECT'].indexOf(el.tagName) !== -1) {
+    var name = (el.name || el.id || el.placeholder || el.type || '').toString().substring(0, 80);
+    if (!name) name = '[focused]';
+    focusInfo = el.tagName.toLowerCase() + ':' + name;
+    focusValue = (el.value || '').toString().substring(0, 200).replace(/[\r\n]+/g, ' ').trim();
   }
-  return JSON.stringify({ scrollX: Math.round(sx), scrollY: Math.round(sy), focused: focusInfo });
+
+  return JSON.stringify({
+    scrollX: Math.round(sx),
+    scrollY: Math.round(sy),
+    canScrollDown: canScrollDown,
+    focused: focusInfo || '(none)',
+    focusedValue: focusValue
+  });
 })()";
 
             try
@@ -435,7 +521,7 @@ namespace Indext.Stealth.Launcher
                         int cy = (int)Math.Round(contentTop / scale + it.Top + it.Height / 2.0);
                         if (cx < 0 || cy < 0) continue;
                         string name = string.IsNullOrEmpty(it.Name) ? "[Unnamed]" : it.Name;
-                        sb.AppendLine($"{it.Tag}:{name}|{cx},{cy}|size:{it.Width}x{it.Height}");
+                        sb.AppendLine($"{it.Tag}:{name}|{cx},{cy}|size:{it.Width}x{it.Height}|visible:{it.Visible}");
                     }
                     return sb.ToString();
                 }
@@ -455,6 +541,7 @@ namespace Indext.Stealth.Launcher
             public int Top { get; set; }
             public int Width { get; set; }
             public int Height { get; set; }
+            public bool Visible { get; set; }
         }
     }
 }
