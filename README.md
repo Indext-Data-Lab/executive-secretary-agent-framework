@@ -59,6 +59,18 @@ This tool is for **research and education only** (Windows UI Automation, accessi
 - **Microsoft Edge** (for `/list` — analyzes Edge window)
 - For remote access: **cloudflared** (tunnel) or direct network access
 
+### Windows Smart App Control / blocking
+
+⚠️ On Windows 11, Smart App Control or related protection may block the Stealth Launcher with a message like *“Smart App Control blocked an app from starting”* or *“App control blocked this app”*. This is standard Microsoft protection against unsigned/unknown executables (it became stricter around 2026).
+
+- The launcher is safe — you are running it from your own source/build.
+- To allow it to run:
+  1. Open **Settings → Privacy & security → Windows Security → App & browser control → Smart App Control** (or similar, depending on your Windows build).
+  2. Turn the feature **Off**.
+  3. Reboot Windows if required.
+- After that the `.exe` should start without issues.
+- If you prefer to keep Smart App Control enabled, you can sign the `.exe` with a trusted code‑signing certificate (we plan to ship signed builds in future versions).
+
 ---
 
 ## Run

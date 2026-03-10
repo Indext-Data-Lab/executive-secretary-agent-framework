@@ -18,7 +18,7 @@ namespace Indext.Stealth.Launcher
     {
         private const string DomScript = @"
 (function(){
-  var sel = 'a, button, input, textarea, img, [role=""button""], [contenteditable=""true""], select, [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3, .primary-btn, .secondary-btn, .copy-btn, .suggestion-item';
+  var sel = 'a, button, input, textarea, img, [role=""button""], [contenteditable=""true""], select, [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3, .primary-btn, .secondary-btn, .copy-btn, .suggestion-item, div, span';
   var nodes = document.querySelectorAll(sel);
   var out = [];
 
@@ -567,8 +567,8 @@ namespace Indext.Stealth.Launcher
                     sb.AppendLine("--- DOM ---");
                     foreach (var it in items)
                     {
-                        if (hiddenTableCells.Contains(it))
-                            continue;
+                        // if (hiddenTableCells.Contains(it))
+                        //     continue;
 
                         int cx = (int)Math.Round(contentLeft / scale + it.Left + it.Width / 2.0);
                         int cy = (int)Math.Round(contentTop / scale + it.Top + it.Height / 2.0);

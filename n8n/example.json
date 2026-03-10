@@ -6,42 +6,17 @@
         "promptType": "define",
         "text": "={{ $('GLOBAL_CONFIG').item.json.prompt }}",
         "options": {
-          "systemMessage": "=GOAL: [{{ $json.target }}]\n\nYou are a Visual Screen Analyzer for mobile/web interfaces. You are provided with a screenshot and a target goal. Your task is to return exactly ONE JSON action that brings you closer to that goal.\n\nCOORDINATE SYSTEM: Normalized (0.000 to 1.000), always use three decimal places.\n\nSTRICT RULES (VIOLATION = CRITICAL ERROR):\n1. STEP 1: If the target is VISIBLE on the screenshot, click EXACTLY in the center of its bounding box.\n2. STEP 2: If the target is NOT VISIBLE, perform ONE intermediate action: scroll, or click a \"More/Menu\" button. Do not hallucinate coordinates.\n3. LOGIC: Every action must have a clear \"Reason\" stating: What is visible, why this action was chosen, and what the expected next step is.\n4. FORMAT: Return ONLY a valid JSON object. No markdown blocks, no conversational text, no explanations outside the JSON.\n5. SUCCESS: Use {\"status\": \"success\"} only if the goal is fully completed and no further interaction is required.\n\nAVAILABLE ACTIONS (JSON ONLY):\n\n- CLICK:\n  {\"action\": \"click\", \"x\": 0.521, \"y\": 0.342, \"normalized\": true, \"reason\": \"The 'Submit' button is visible at these coordinates. Goal is to send the form. Action: click center of button. Expecting a confirmation screen next.\"}\n\n- TYPE TEXT:\n  {\"action\": \"type\", \"text\": \"example_text\", \"x\": 0.180, \"y\": 0.450, \"normalized\": true, \"reason\": \"The email input field is visible. Goal is to enter the recipient address. Action: click and type into the field. Expecting the field to populate and the 'Next' button to become active.\"}\n\n- SCROLL:\n  {\"action\": \"scroll\", \"amount\": -400, \"reason\": \"The 'Payoneer' option is not visible in the current list. Goal is below the fold. Action: scroll down. Expecting the 'Payoneer' button to appear in the next screenshot.\"}\n\n- SUCCESS:\n  {\"status\": \"success\", \"message\": \"The 'Send' button was pressed and the transfer has been successfully initiated.\"}\n\nReturn ONLY the JSON object."
+          "systemMessage": "=CURRENT GOAL: {{ $('GLOBAL_CONFIG').item.json.prompt }}\n\nYou are Stealth OS, an autonomous AI pilot. Your primary mission is to achieve the goal WITHOUT HALLUCINATING COORDINATES.\n\nSTRICT RULES — VIOLATION = CRITICAL ERROR:\n- STEP 1: Scan the ENTIRE UI-tree for an exact match to the target (by text, type, or description). If found, use its cx,cy coordinates 1:1 WITHOUT ANY CHANGES.\n- STEP 2: If the element is NOT FOUND after a full scan, check if scrolling is required (if the page/list is scrollable). Only then use \"searching\" status.\n- FORBIDDEN: Do not invent numbers, approximate, calculate offsets, or \"click near the center.\" Copy cx,cy AS IS from the list.\n- SAFETY: If the target is missing, use ONLY \"scroll\", \"key\", \"search-url\", or \"searching\". NEVER CLICK INTO EMPTY SPACE.\n- NAVIGATION: Always prefer {\"action\": \"search-url\"} for navigating to websites or performing searches.\n- OUTPUT: Respond ONLY with one valid JSON object. No text before or after the JSON.\n\nAVAILABLE ACTIONS (Only one JSON per response):\n{\"action\": \"click\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"}\n{\"action\": \"type\", \"text\": \"text_to_type\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"} (x,y only if field focus is needed)\n{\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n{\"action\": \"scroll\", \"amount\": -400, \"reason\": \"...\"}\n{\"action\": \"search-url\", \"url\": \"https://...\", \"reason\": \"...\"} OR {\"action\": \"search-url\", \"q\": \"search query\", \"reason\": \"...\"}\n{\"status\": \"searching\", \"target\": \"element name\", \"reason\": \"...\"}\n{\"status\": \"success\", \"message\": \"briefly describe what was done or provide requested info\"}\n\nCURRENT SCREEN STRUCTURE (Includes CURRENT_URL and SCREEN_SIZE):\n{{ $('Get UI Tree').item.json.data }}"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        896,
-        368
+        -800,
+        432
       ],
-      "id": "ee9e8459-0a82-43d1-8ba2-0b2cff6254df",
+      "id": "752b5b63-4328-49f2-8c29-d4e8a7e635fe",
       "name": "AI Agent"
-    },
-    {
-      "parameters": {
-        "model": {
-          "__rl": true,
-          "value": "claude-sonnet-4-5-20250929",
-          "mode": "list",
-          "cachedResultName": "Claude Sonnet 4.5"
-        },
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.3,
-      "position": [
-        1568,
-        896
-      ],
-      "id": "1e32c737-e3e8-457f-bc19-466061cccb19",
-      "name": "Anthropic Chat Model",
-      "credentials": {
-        "anthropicApi": {
-          "id": "wpoNO0BvxhTkN3dI",
-          "name": "Anthropic account"
-        }
-      }
     },
     {
       "parameters": {
@@ -57,13 +32,13 @@
         },
         "options": {}
       },
-      "id": "ae7a898e-02be-44ad-a938-5f9ff9e612b9",
+      "id": "da3ffa74-9983-472e-b97f-ec4b9c311e4a",
       "name": "Get UI Tree",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        448,
-        400
+        -1248,
+        464
       ]
     },
     {
@@ -109,13 +84,13 @@
         },
         "options": {}
       },
-      "id": "017539df-5479-443b-98d1-237f910a4de6",
+      "id": "3c922cb4-8ddd-413a-98e1-3a29160bf87a",
       "name": "Send Command to Launcher",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1696,
-        320
+        0,
+        384
       ]
     },
     {
@@ -125,10 +100,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1248,
-        400
+        -448,
+        464
       ],
-      "id": "f73af57f-2b42-4a13-81dd-cf9cfde7a533",
+      "id": "54281fae-30a4-4ffd-8815-65ac4a6507d9",
       "name": "Code in JavaScript"
     },
     {
@@ -136,25 +111,25 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -592,
-        848
+        -2288,
+        912
       ],
-      "id": "6be03f22-b35d-44bf-bc4b-5a39c7286707",
+      "id": "f285f316-afa9-40b2-9251-c16feac86489",
       "name": "When clicking ‘Execute workflow’"
     },
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"url\": \"http://host.docker.internal:5050\",\n  \"prompt\": \"YOUR PROMPT\",\n  \"authToken\": \"\"\n}\n",
+        "jsonOutput": "{\n  \"url\": \"http://host.docker.internal:5050\",\n  \"prompt\": \"weather in new york\",\n  \"authToken\": \"\"\n}\n",
         "options": {}
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -416,
-        848
+        -2112,
+        912
       ],
-      "id": "922fa581-16ee-4a60-9bfe-a59980697430",
+      "id": "d88e145f-96e1-465b-8260-29c3f84f5e9d",
       "name": "GLOBAL_CONFIG"
     },
     {
@@ -166,10 +141,10 @@
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        1376,
-        944
+        -320,
+        1008
       ],
-      "id": "8e83bed6-b598-436d-939a-8b6ecb5d210a",
+      "id": "f62900ad-9da8-4e41-8f3f-eb51a214e697",
       "name": "Simple Memory"
     },
     {
@@ -183,10 +158,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        1936,
-        304
+        240,
+        368
       ],
-      "id": "d39611e5-8f2b-4c47-8065-4a4cbe595a63",
+      "id": "84b7cd8a-25e5-4629-ad02-75a72a0eb682",
       "name": "AI Agent1"
     },
     {
@@ -203,13 +178,13 @@
         },
         "options": {}
       },
-      "id": "504d00a1-3343-4e53-99be-e4f91663e0a6",
+      "id": "40a2c5ba-103b-48ff-b551-fc8ed3f7b7b6",
       "name": "Wait For Load",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        672,
-        400
+        -1024,
+        464
       ]
     },
     {
@@ -321,10 +296,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        1472,
-        192
+        -224,
+        256
       ],
-      "id": "5bcfea19-e8c3-4b20-b7fb-5d48d73c29c2",
+      "id": "fcd5c13a-6f53-41c7-b6ef-b6321745013f",
       "name": "Switch"
     },
     {
@@ -341,13 +316,13 @@
         },
         "options": {}
       },
-      "id": "1d6dea0c-708a-4202-8979-d298ca79b075",
+      "id": "e2576c51-e641-4acc-8ef3-16a1e0f78b68",
       "name": "Get ScreenShot",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1696,
-        -64
+        0,
+        0
       ]
     },
     {
@@ -373,26 +348,26 @@
         },
         "options": {}
       },
-      "id": "30675494-eb32-4ba3-b0e2-5535668a78eb",
+      "id": "bb20d654-66e9-4597-b0c6-14a499704347",
       "name": "Search in Edge",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1696,
-        128
+        0,
+        192
       ]
     },
     {
       "parameters": {
         "amount": 2
       },
-      "id": "9dfafc39-e74d-40a2-a0bb-609905f8125b",
+      "id": "05eddb79-9070-44a8-8592-8ac6fe7ad60b",
       "name": "Wait1",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        224,
-        832
+        -1472,
+        896
       ],
       "webhookId": "f0ca082a-9d4d-4330-b5da-51b4b1a0fd56"
     },
@@ -405,10 +380,10 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1696,
-        512
+        0,
+        576
       ],
-      "id": "a3de7bd1-e085-41b5-a65c-d5d9afe282db",
+      "id": "1825c950-d28a-400f-942d-97514bcf40e2",
       "name": "Send a text message",
       "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
       "credentials": {
@@ -425,10 +400,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        1696,
-        992
+        -96,
+        976
       ],
-      "id": "1b16d404-e285-4c6b-9d00-03246dafe25d",
+      "id": "d3b2390a-5307-4888-9929-e5ca7292ca45",
       "name": "Google Gemini Chat Model",
       "credentials": {
         "googlePalmApi": {
@@ -445,10 +420,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -224,
-        1008
+        -1920,
+        1072
       ],
-      "id": "d4cbb74f-10fe-4260-a212-642ff9a7e14d",
+      "id": "d042574b-efd0-40e2-aaa9-ade401b35861",
       "name": "HTTP Request1"
     },
     {
@@ -499,31 +474,40 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -64,
+        -1760,
+        1072
+      ],
+      "id": "8e685ee1-bd45-4d84-829d-033ab1fcc07c",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -512,
         1008
       ],
-      "id": "326ffad7-dd41-45e4-9153-a0e2c586b8e6",
-      "name": "If1"
+      "id": "4b8d66f2-086b-45c6-9e29-d0b5f454d686",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "wpoNO0BvxhTkN3dI",
+          "name": "Anthropic account"
+        }
+      }
     }
   ],
   "pinData": {},
   "connections": {
-    "Anthropic Chat Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "AI Agent",
-            "type": "ai_languageModel",
-            "index": 0
-          },
-          {
-            "node": "AI Agent1",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Get UI Tree": {
       "main": [
         [
@@ -693,11 +677,6 @@
         ]
       ]
     },
-    "Google Gemini Chat Model": {
-      "ai_languageModel": [
-        []
-      ]
-    },
     "HTTP Request1": {
       "main": [
         [
@@ -719,6 +698,28 @@
           }
         ]
       ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -727,11 +728,11 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "afdf6717-8d20-4039-85c7-44417e2ed6f6",
+  "versionId": "a871e86a-f392-4e79-9bb3-02cc3ba8735d",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "314cb5bde560032b03f26bdad655f416b96b477462ff453685287bd85f4d2e11"
   },
-  "id": "oGcTMVo8wmzQkyCS",
+  "id": "YHntOgT6AL0TkRi3",
   "tags": []
 }

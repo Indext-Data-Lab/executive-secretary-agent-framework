@@ -13,7 +13,6 @@ var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
 
 Task serverTask = server.StartAsync(cts.Token);
-StartupWizard.WriteSuccess("Сервер слушает: " + config.Prefix);
-Console.WriteLine("Ctrl+C для остановки.");
+
 try { await serverTask; }
 catch (OperationCanceledException) { }
