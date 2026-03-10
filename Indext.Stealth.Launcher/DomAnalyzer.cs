@@ -18,11 +18,11 @@ namespace Indext.Stealth.Launcher
     {
         private const string DomScript = @"
 (function(){
-  var sel = 'a, button, input, textarea, img, [role=""button""], [contenteditable=""true""], select, [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3';
+  var sel = 'a, button, input, textarea, img, [role=""button""], [contenteditable=""true""], select, [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3, .primary-btn, .secondary-btn, .copy-btn, .suggestion-item';
   var nodes = document.querySelectorAll(sel);
   var out = [];
 
-  // �������� ������ ��������� ������, ����� ������ td -> th
+  // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ td -> th
   var labelSel = 'th';
   var labelNodes = document.querySelectorAll(labelSel);
   var labels = [];
@@ -79,26 +79,37 @@ namespace Indext.Stealth.Launcher
     var style = window.getComputedStyle(nodes[i]);
     var isFixedOrSticky = (style.position === 'fixed' || style.position === 'sticky');
 
-    var rawName = (nodes[i].innerText || nodes[i].value || nodes[i].getAttribute('aria-label') || nodes[i].getAttribute('alt') || nodes[i].getAttribute('title') || nodes[i].placeholder || nodes[i].name || nodes[i].id || '').toString().substring(0, 80);
+    var rawName = (nodes[i].innerText || nodes[i].value || nodes[i].getAttribute('aria-label') || nodes[i].getAttribute('alt') || nodes[i].getAttribute('title') || nodes[i].placeholder || nodes[i].name || nodes[i].id || '').toString().substring(0, 60);
     var name = rawName;
     if (!name) name = '[Unnamed]';
 
   
+    var cellText = '';
     if (nodes[i].tagName === 'TD') {
+      cellText = (nodes[i].innerText || '').toString().substring(0, 80).replace(/\|/g,' ').replace(/\r?\n/g,' ');
       var header = findHeaderForCell(r);
       if (header && header.text) {
         name = header.text;
       }
     }
 
+    var tagName = nodes[i].tagName.toLowerCase();
+    if (tagName === 'div' || tagName === 'span') {
+      var cls = (nodes[i].className || '').toString();
+      if (cls.indexOf('primary-btn') !== -1 || cls.indexOf('secondary-btn') !== -1 || cls.indexOf('copy-btn') !== -1) {
+        tagName = 'button';
+      }
+    }
+
     out.push({ 
-      tag: nodes[i].tagName.toLowerCase(), 
+      tag: tagName, 
       name: name.replace(/\|/g,' ').replace(/\r?\n/g,' '), 
       left: Math.round(r.left), 
       top: Math.round(r.top), 
       width: Math.round(r.width), 
       height: Math.round(r.height),
-      visible: (isVisible || isFixedOrSticky)  
+      visible: (isVisible || isFixedOrSticky),
+      text: cellText  
     });
   }
   return JSON.stringify(out);
@@ -217,7 +228,7 @@ namespace Indext.Stealth.Launcher
   var sx = window.scrollX || document.documentElement.scrollLeft || 0;
   var sy = window.scrollY || document.documentElement.scrollTop || 0;
   var maxScrollY = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-  var canScrollDown = (maxScrollY > 0) && (sy < maxScrollY - 5);  // -5px tolerance ��� floating point
+  var canScrollDown = (maxScrollY > 0) && (sy < maxScrollY - 5);  // -5px tolerance пїЅпїЅпїЅ floating point
 
   var el = document.activeElement;
   var focusInfo = '';
@@ -513,16 +524,76 @@ namespace Indext.Stealth.Launcher
                     if (string.IsNullOrEmpty(valueStr)) return null;
                     var items = JsonSerializer.Deserialize<List<DomItem>>(valueStr, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                     if (items == null || items.Count == 0) return null;
+
+                    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.
+                    var tableRows = items.Where(it => it.Tag == "td")
+                                         .GroupBy(it => it.Top, (y, group) => new
+                                         {
+                                             Y = y,
+                                             Cells = group.ToList(),
+                                             IsEmpty = group.All(c => string.IsNullOrWhiteSpace(c.Text))
+                                         })
+                                         .OrderBy(g => g.Y)
+                                         .ToList();
+
+                    var hiddenTableCells = new HashSet<DomItem>();
+                    int hiddenRowsCount = 0;
+                    if (tableRows.Count > 0)
+                    {
+                        int lastNonEmptyIndex = -1;
+                        for (int i = 0; i < tableRows.Count; i++)
+                        {
+                            if (!tableRows[i].IsEmpty)
+                                lastNonEmptyIndex = i;
+                        }
+
+                        for (int i = 0; i < tableRows.Count; i++)
+                        {
+                            bool keep =
+                                lastNonEmptyIndex < 0
+                                    ? i == 0 // пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+                                    : (i <= lastNonEmptyIndex || i == lastNonEmptyIndex + 1);
+
+                            if (!keep)
+                            {
+                                hiddenRowsCount++;
+                                foreach (var cell in tableRows[i].Cells)
+                                    hiddenTableCells.Add(cell);
+                            }
+                        }
+                    }
+
                     var sb = new StringBuilder();
                     sb.AppendLine("--- DOM ---");
                     foreach (var it in items)
                     {
+                        if (hiddenTableCells.Contains(it))
+                            continue;
+
                         int cx = (int)Math.Round(contentLeft / scale + it.Left + it.Width / 2.0);
                         int cy = (int)Math.Round(contentTop / scale + it.Top + it.Height / 2.0);
                         if (cx < 0 || cy < 0) continue;
+
                         string name = string.IsNullOrEmpty(it.Name) ? "[Unnamed]" : it.Name;
-                        sb.AppendLine($"{it.Tag}:{name}|{cx},{cy}|size:{it.Width}x{it.Height}|visible:{it.Visible}");
+
+                        string prefix = it.Tag switch
+                        {
+                            "input" => "i",
+                            "textarea" => "ta",
+                            "button" => "b",
+                            "td" => "c",
+                            _ => it.Tag
+                        };
+                        string vis = it.Visible ? "v:1" : "v:0";
+
+                        sb.AppendLine($"{prefix}:{name}|{cx},{cy}|{it.Width}x{it.Height}|{vis}");
                     }
+
+                    if (hiddenRowsCount > 0)
+                    {
+                        sb.AppendLine($"c:... [{hiddenRowsCount} more empty rows hidden] ....|0,0|0x0|v:1");
+                    }
+
                     return sb.ToString();
                 }
                 finally
@@ -542,6 +613,7 @@ namespace Indext.Stealth.Launcher
             public int Width { get; set; }
             public int Height { get; set; }
             public bool Visible { get; set; }
+            public string Text { get; set; } = "";
         }
     }
 }

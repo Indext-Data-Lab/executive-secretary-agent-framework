@@ -34,12 +34,12 @@ public static class StartupWizard
 
         Console.WriteLine();
         WriteStep("═══════════════════════════════════════════════════════════");
-        WriteStep("  Indext Stealth Launcher — Startup");
+        WriteStep("  Indext Stealth Launcher - Startup");
         WriteStep("═══════════════════════════════════════════════════════════");
         Console.WriteLine();
 
         // ─── 1. MS Edge ─────────────────────────────────────────────────────
-        WriteInfo("[1/3] Запустить Microsoft Edge с remote debugging?");
+        WriteInfo("[1/3] Start Microsoft Edge with remote debugging?");
         Console.Write("      (y/n, Enter = n): ");
         string? edgeAnswer = Console.ReadLine()?.Trim().ToLowerInvariant();
         if (edgeAnswer == "y" || edgeAnswer == "yes")
@@ -54,27 +54,27 @@ public static class StartupWizard
                     UseShellExecute = true
                 };
                 Process.Start(psi);
-                WriteSuccess("      ✓ Edge запущен (порт CDP: " + cdpPort + ")");
+                WriteSuccess("      ✓ Edge started (CDP port: " + cdpPort + ")");
             }
             catch (Exception ex)
             {
-                WriteError("      ✗ Ошибка запуска Edge: " + ex.Message);
+                WriteError("      ✗ Failed to start Edge: " + ex.Message);
             }
         }
         else
-            WriteInfo("      Пропуск Edge.");
+            WriteInfo("      Skipping Edge.");
         Console.WriteLine();
 
         // ─── 2. Ngrok ──────────────────────────────────────────────────────
         WriteInfo("[2/3] Ngrok:");
-        WriteInfo("      1 — Запустить ngrok");
-        WriteInfo("      2 — Указать существующий URL (клиент уже запустил ngrok)");
-        WriteInfo("      3 — Пропустить");
-        Console.Write("      Выбор (1/2/3, Enter = 3): ");
+        WriteInfo("      1 - Start ngrok (public URL for remote access)");
+        WriteInfo("      2 - Use existing ngrok URL (already running)");
+        WriteInfo("      3 - Skip");
+        Console.Write("      Choice (1/2/3, Enter = 3): ");
         string? ngrokChoice = Console.ReadLine()?.Trim();
         if (ngrokChoice == "1")
         {
-            Console.Write("      Порт для ngrok (Enter = " + port + " из config): ");
+            Console.Write("      Port for ngrok (Enter = " + port + " from config): ");
             string? portStr = Console.ReadLine()?.Trim();
             int ngrokPort = port;
             if (!string.IsNullOrEmpty(portStr) && int.TryParse(portStr, out int p) && p > 0 && p < 65536)
@@ -85,25 +85,25 @@ public static class StartupWizard
         }
         else if (ngrokChoice == "2")
         {
-            Console.Write("      Введите URL (например https://xxxx.ngrok-free.app): ");
+            Console.Write("      Enter existing URL (e.g. https://xxxx.ngrok-free.app): ");
             baseUrl = Console.ReadLine()?.Trim();
             if (!string.IsNullOrEmpty(baseUrl))
             {
                 if (!baseUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !baseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
                     baseUrl = "https://" + baseUrl;
-                WriteSuccess("      ✓ Используем URL: " + baseUrl);
+                WriteSuccess("      ✓ Using URL: " + baseUrl);
             }
         }
         else
-            WriteInfo("      Пропуск ngrok.");
+            WriteInfo("      Skipping ngrok.");
         Console.WriteLine();
 
         // ─── 3. Docker (n8n) ───────────────────────────────────────────────
         WriteInfo("[3/3] Docker (n8n):");
-        WriteInfo("      1 — Запустить контейнер n8n с текущим URL");
-        WriteInfo("      2 — Показать команду для ручного запуска");
-        WriteInfo("      3 — Пропустить (только запуск лаунчера)");
-        Console.Write("      Выбор (1/2/3, Enter = 3): ");
+        WriteInfo("      1 - Run n8n container with current URL");
+        WriteInfo("      2 - Print docker command for manual run");
+        WriteInfo("      3 - Skip (only start launcher)");
+        Console.Write("      Choice (1/2/3, Enter = 3): ");
         string? dockerChoice = Console.ReadLine()?.Trim();
         string urlForDocker = baseUrl ?? "";
         const string defaultContainerName = "n8n";
@@ -141,35 +141,35 @@ public static class StartupWizard
                 {
                     await p.WaitForExitAsync(cancellationToken);
                     if (p.ExitCode == 0)
-                        WriteSuccess("      ✓ Контейнер n8n запущен.");
+                        WriteSuccess("      ✓ n8n Docker container started.");
                     else
-                        WriteError("      ✗ docker завершился с кодом: " + p.ExitCode);
+                        WriteError("      ✗ docker exited with code: " + p.ExitCode);
                 }
                 else
-                    WriteError("      ✗ Не удалось запустить docker.");
+                    WriteError("      ✗ Failed to start docker.");
             }
             catch (Exception ex)
             {
-                WriteError("      ✗ Ошибка: " + ex.Message);
+                WriteError("      ✗ Error: " + ex.Message);
             }
         }
         else if (dockerChoice == "2")
         {
-            Console.Write("      Имя контейнера (Enter = " + defaultContainerName + "): ");
+            Console.Write("      Container name (Enter = " + defaultContainerName + "): ");
             string? containerName = Console.ReadLine()?.Trim();
             if (string.IsNullOrWhiteSpace(containerName)) containerName = defaultContainerName;
             string dockerCmd = BuildDockerCommand(urlForDocker, containerName);
-            WriteStep("      Команда для запуска n8n:");
+            WriteStep("      Docker command for n8n:");
             Console.WriteLine();
             Console.WriteLine(dockerCmd);
             Console.WriteLine();
         }
         else
-            WriteInfo("      Пропуск Docker.");
+            WriteInfo("      Skipping Docker.");
 
         Console.WriteLine();
         WriteStep("═══════════════════════════════════════════════════════════");
-        WriteSuccess("  Запуск сервера...");
+        WriteSuccess("  Starting HTTP server...");
         WriteStep("═══════════════════════════════════════════════════════════");
         Console.WriteLine();
 
@@ -243,42 +243,40 @@ public static class StartupWizard
         return null;
     }
 
-private static async Task<string?> RunNgrokAndGetUrlAsync(int port, CancellationToken cancellationToken)
-{
-    try
+    private static async Task<string?> RunNgrokAndGetUrlAsync(int port, CancellationToken cancellationToken)
     {
-        if (!TryStartNgrokProcess(port))
+        try
         {
-            string? localPath = FindNgrokExe();
-            if (!string.IsNullOrEmpty(localPath))
+            if (!TryStartNgrokProcess(port))
             {
-                WriteInfo("      Повторная попытка: " + localPath);
-                if (!TryStartNgrokProcess(port, localPath))
+                string? localPath = FindNgrokExe();
+                if (!string.IsNullOrEmpty(localPath))
                 {
-                    WriteError("      ✗ Не удалось запустить ngrok.");
-                    return null;
+                    WriteInfo("      Retry with: " + localPath);
+                    if (!TryStartNgrokProcess(port, localPath))
+                    {
+                        WriteError("      ✗ Failed to start ngrok.");
+                        return null;
+                    }
+                }
+                else
+                {
+                    WriteInfo("      Retry with .\\ngrok.exe");
+                    if (!TryStartNgrokProcess(port, "ngrok.exe") && !TryStartNgrokProcess(port, ".\\ngrok.exe"))
+                    {
+                        WriteError("      ✗ Failed to start ngrok. Place ngrok.exe next to the launcher or in the current folder.");
+                        return null;
+                    }
                 }
             }
-            else
+
+            // Retry reading public URL from ngrok API
+            string? url = null;
+            for (int attempt = 0; attempt < 5; attempt++)
             {
-                WriteInfo("      Повторная попытка: .\\ngrok.exe");
-                if (!TryStartNgrokProcess(port, "ngrok.exe") && !TryStartNgrokProcess(port, ".\\ngrok.exe"))
-                {
-                    WriteError("      ✗ Не удалось запустить ngrok. Положите ngrok.exe в папку с программой или в текущую папку.");
-                    return null;
-                }
-            }
-        }
-        
-        // 🔁 Повторная попытка с ретраями
-        string? url = null;
-        for (int attempt = 0; attempt < 5; attempt++)
-        {
-            await Task.Delay(1500 * (attempt + 1), cancellationToken); // экспоненциальная задержка
-            
-            using (var http = new HttpClient())
-            {
-                http.Timeout = TimeSpan.FromSeconds(3);
+                await Task.Delay(1500 * (attempt + 1), cancellationToken);
+
+                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
                 try
                 {
                     var json = await http.GetStringAsync(NgrokApiLocal, cancellationToken);
@@ -289,113 +287,78 @@ private static async Task<string?> RunNgrokAndGetUrlAsync(int port, Cancellation
                         if (first.TryGetProperty("public_url", out var u))
                         {
                             url = u.GetString();
-                            break; // успех
+                            break;
                         }
                     }
                 }
-                catch { /* игнорируем ошибки сети, пробуем снова */ }
+                catch
+                {
+                    // ignore and retry
+                }
             }
-        }
 
-        if (!string.IsNullOrEmpty(url))
-        {
-            if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-                url = "https://" + url;
-            return url;
-        }
-
-        WriteError("      Не удалось получить URL из ngrok API (127.0.0.1:4040).");
-        
-        // 🔁 Попытка сохранить токен и ПОВТОРИТЬ запрос
-        if (AskAndSaveNgrokToken())
-        {
-            WriteInfo("      Токен сохранён. Повторная попытка получить URL...");
-            await Task.Delay(3000, cancellationToken); // ждём пока ngrok переподключится
-            
-            // Повторный запрос к API
-            using (var http = new HttpClient())
+            if (!string.IsNullOrEmpty(url))
             {
-                http.Timeout = TimeSpan.FromSeconds(5);
-                try
-                {
-                    var json = await http.GetStringAsync(NgrokApiLocal, cancellationToken);
-                    using var doc = JsonDocument.Parse(json);
-                    if (doc.RootElement.TryGetProperty("tunnels", out var tunnels) && tunnels.GetArrayLength() > 0)
-                    {
-                        var first = tunnels[0];
-                        if (first.TryGetProperty("public_url", out var u))
-                        {
-                            url = u.GetString();
-                            if (!string.IsNullOrEmpty(url))
-                            {
-                                if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-                                    url = "https://" + url;
-                                WriteSuccess("      ✓ Ngrok URL после авторизации: " + url);
-                                return url;
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    WriteError("      ✗ Ошибка после сохранения токена: " + ex.Message);
-                }
+                if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                    url = "https://" + url;
+                return url;
             }
-        }
-        
-        return null;
-    }
-    catch (Exception ex)
-    {
-        WriteError("      ✗ Ошибка запуска ngrok: " + ex.Message);
-        if (ex.Message.Contains("authtoken", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("auth", StringComparison.OrdinalIgnoreCase))
-            AskAndSaveNgrokToken();
-        return null;
-    }
-}
 
-   private static bool AskAndSaveNgrokToken()
-{
-    WriteInfo("      Если ngrok не авторизован, введите API token (или Enter — пропустить): ");
-    Console.Write("      Token: ");
-    string? token = Console.ReadLine()?.Trim();
-    if (string.IsNullOrEmpty(token)) return false;
-    
-    try
-    {
-        // 🔍 Используем найденный путь к ngrok, а не просто "ngrok"
-        string? ngrokPath = FindNgrokExe() ?? "ngrok";
-        
-        using var auth = new Process();
-        auth.StartInfo.FileName = ngrokPath;
-        auth.StartInfo.Arguments = "config add-authtoken " + token;
-        auth.StartInfo.UseShellExecute = false;
-        auth.StartInfo.CreateNoWindow = true;
-        auth.StartInfo.RedirectStandardOutput = true;
-        auth.StartInfo.RedirectStandardError = true;
-        auth.Start();
-        
-        // Читаем вывод для отладки (опционально)
-        string output = auth.StandardOutput.ReadToEnd();
-        string error = auth.StandardError.ReadToEnd();
-        
-        auth.WaitForExit(10000);
-        
-        if (auth.ExitCode == 0)
-        {
-            WriteSuccess("      ✓ Токен сохранён.");
-            return true;
+            WriteError("      Failed to get URL from ngrok API (127.0.0.1:4040).");
+
+            // Ask for token once and try to save it
+            if (AskAndSaveNgrokToken())
+            {
+                WriteInfo("      Token saved. Please restart the launcher and choose \"Start ngrok\" again.");
+            }
+
+            return null;
         }
-        else
+        catch (Exception ex)
         {
-            WriteError("      ✗ Ошибка сохранения токена (код " + auth.ExitCode + "): " + error);
+            WriteError("      ✗ ngrok error: " + ex.Message);
+            if (ex.Message.Contains("authtoken", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("auth", StringComparison.OrdinalIgnoreCase))
+                AskAndSaveNgrokToken();
+            return null;
+        }
+    }
+
+    private static bool AskAndSaveNgrokToken()
+    {
+        WriteInfo("      If ngrok is not authenticated, enter API token (or press Enter to skip): ");
+        Console.Write("      Token: ");
+        string? token = Console.ReadLine()?.Trim();
+        if (string.IsNullOrEmpty(token)) return false;
+
+        try
+        {
+            string? ngrokPath = FindNgrokExe() ?? "ngrok";
+
+            using var auth = new Process();
+            auth.StartInfo.FileName = ngrokPath;
+            auth.StartInfo.Arguments = "config add-authtoken " + token;
+            auth.StartInfo.UseShellExecute = false;
+            auth.StartInfo.CreateNoWindow = true;
+            auth.StartInfo.RedirectStandardOutput = true;
+            auth.StartInfo.RedirectStandardError = true;
+            auth.Start();
+
+            string error = auth.StandardError.ReadToEnd();
+            auth.WaitForExit(10000);
+
+            if (auth.ExitCode == 0)
+            {
+                WriteSuccess("      ✓ Token saved.");
+                return true;
+            }
+
+            WriteError("      ✗ Failed to save token (exit code " + auth.ExitCode + "): " + error);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            WriteError("      ✗ Error while saving token: " + ex.Message);
             return false;
         }
     }
-    catch (Exception ex)
-    {
-        WriteError("      ✗ Ошибка: " + ex.Message);
-        return false;
-    }
-}
 }

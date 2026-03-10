@@ -4,27 +4,45 @@
 
 ---
 
-## Quick start (n8n + ngrok)
+## Quick start (n8n + launcher)
 
-1. **Install/run n8n** and open your workflow.
-2. **Expose the launcher with ngrok:** in a terminal run:
-   ```bash
-   .\ngrok.exe http 5050
-   ```
-   Copy the HTTPS URL ngrok shows (e.g. `https://xxxx.ngrok-free.app`).
-3. **Set port 5050 in launcher config:** in `Indext.Stealth.Launcher\config.json` set:
-   ```json
-   "prefix": "http://*:5050/"
-   ```
-4. **Start Edge with remote debugging** (needed for DOM in `/list`, `/search-url`, `/wait-for-load`). Run Edge like this (Win-R):
-   ```bash
-   msedge.exe --remote-debugging-port=9222
-   ```
-   In `config.json` set `"cdpPort": 9222` (same port).
-5. **In n8n**, in the **GLOBAL_CONFIG** node, set the **url** to the ngrok URL you got (e.g. `https://xxxx.ngrok-free.app`). Optionally set **authToken** and the same value in `config.json`.
-6. **Run the launcher as Administrator:** start `Indext.Stealth.Launcher.exe` (right‑click → Run as administrator).
+Goal: run the Windows launcher, import the example workflow into n8n, and let n8n drive Edge.
 
-After that, n8n can call the launcher via the ngrok URL (e.g. `https://xxxx.ngrok-free.app/list`, `/screenshot`, etc.).
+1. **Run the launcher as Administrator**  
+   - Build/publish and copy the final `Indext.Stealth.Launcher.exe`.  
+   - Run `Indext.Stealth.Launcher.exe` **as Administrator**.  
+   - The console wizard will appear.
+
+2. **Choose how you run n8n**
+
+   - **Local mode (n8n and launcher on the same machine)**  
+     - In the wizard:  
+       - Edge step: start Edge with CDP (recommended) or skip.  
+       - **Ngrok step: choose `3 - Skip`**.  
+       - Docker step: optional (you can skip if n8n is already running).  
+     - You will call the launcher from n8n via `http://localhost:PORT` (default from `config.json`).
+
+   - **Remote mode (n8n is not on the same machine)**  
+     - In the wizard:  
+       - Edge step: start Edge (recommended).  
+       - **Ngrok step: choose `1 - Start ngrok`** and wait until you see the public URL.  
+       - Docker step: optional.  
+     - You will use this **ngrok URL** in the n8n `GLOBAL_CONFIG` node.
+
+3. **Import the workflow into n8n**  
+   - In n8n, click **Import from file** and choose `n8n/example.json`.  
+   - Open the node **`GLOBAL_CONFIG`** and set:
+     - `url`:
+       - Local mode: `http://host.docker.internal:5050` (or the port you configured).  
+       - Remote mode: the ngrok URL from the launcher wizard (e.g. `https://xxxx.ngrok-free.app`).  
+     - The **prompt** field the workflow expects (what you want the AI/agent to do).
+
+4. **Run and observe**  
+   - Put **Edge** with the target page on the **left half** of the screen.  
+   - Put the **n8n editor** on the **right half**.  
+   - Run the workflow and watch:  
+     - HTTP calls in n8n (`/list`, `/wait-for-load`, `/screenshot`, etc.),  
+     - actual mouse/keyboard actions in Edge.
 
 ---
 
@@ -81,34 +99,6 @@ When you run the launcher, it does **not** start the server immediately. First, 
    - `3` or Enter — skip; only the launcher server starts.
 
 After the wizard, the HTTP server starts. All prompts support colored output; errors are shown in red.
-
----
-
-## Remote access (n8n, etc.) via Cloudflare Tunnel
-
-To let n8n or another service call the agent from another machine, run **cloudflared**:
-
-```powershell
-.\cloudflared-windows-amd64.exe tunnel --url http://localhost:5000 --protocol auto --loglevel debug
-```
-
-**In n8n:** put the tunnel URL and optional auth token into the node named **GLOBAL_CONFIG**. Set Parameters → Mode to **JSON**. Example:
-
-```json
-{
-  "url": "https://your-subdomain.trycloudflare.com",
-  "authToken": "token123"
-}
-```
-
-- **url** — the cloudflared tunnel URL (replace with yours).
-- **authToken** — optional; if set, workflow nodes must send header `X-Stealth-Token` with this value when calling the launcher (must match `config.json` on the launcher).
-
-Other nodes read the base URL (and token if needed) from GLOBAL_CONFIG. Where to paste it:
-
-![GLOBAL_CONFIG node in workflow](n8n/sc1.png)
-
-![GLOBAL_CONFIG JSON parameters](n8n/sc2.png)
 
 ---
 

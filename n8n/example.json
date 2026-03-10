@@ -4,18 +4,18 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+        "text": "={{ $('GLOBAL_CONFIG').item.json.prompt }}",
         "options": {
-          "systemMessage": "=ТВОЯ ЦЕЛЬ СЕЙЧАС: {{ $('Telegram Trigger').item.json.message.text }}\n\n=Ты — автономный ИИ-пилот (Stealth OS). Твоя задача — достичь цели БЕЗ ВЫДУМЫВАНИЯ КООРДИНАТ.\n\nПРАВИЛА — НАРУШЕНИЕ = КРИТИЧЕСКАЯ ОШИБКА:\n- ШАГ 1: Просканируй ВЕСЬ UI-tree на точное совпадение с целью (по тексту, типу, описанию). Если элемент найден — используй ТОЛЬКО его cx,cy 1:1 БЕЗ ИЗМЕНЕНИЙ.\n- ШАГ 2: Если элемент НЕ НАЙДЕН после полного сканирования — проверь, нужен ли scroll (если список/страница скроллируемая). Только потом searching.\n- НЕЛЬЗЯ выдумывать числа, приближать, рассчитывать, \"смещать центр\", \"примерно посередине\". Копировать cx,cy AS IS.\n- Если нужного нет — ТОЛЬКО scroll, key, search-url или searching. НЕ КЛИКАТЬ В ПУСТОТУ.\n- Всегда предпочитай {\"action\": \"search-url\"} для сайтов/поиска.\n- Отвечай ТОЛЬКО одним валидным JSON. Никакого текста до/после.\n\n\n\nДОСТУПНЫЕ ДЕЙСТВИЯ (только один JSON):\n{\"action\": \"click\", \"x\": ЧИСЛО_ИЗ_СПИСКА, \"y\": ЧИСЛО_ИЗ_СПИСКА, \"reason\": \"...\"}\n{\"action\": \"type\", \"text\": \"текст\", \"x\": ЧИСЛО_ИЗ_СПИСКА, \"y\": ЧИСЛО_ИЗ_СПИСКА, \"reason\": \"...\"}  (x,y — только если нужно кликнуть в поле)\n{\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n{\"action\": \"scroll\", \"amount\": -400, \"reason\": \"...\"}\n{\"action\": \"search-url\", \"url\": \"https://...\", \"reason\": \"...\"}  или  {\"action\": \"search-url\", \"q\": \"поисковый запрос\", \"reason\": \"...\"}\n{\"status\": \"searching\", \"target\": \"название элемента\", \"reason\": \"...\"}\n{\"status\": \"success\", \"message\": \"кратко что сделано или инфа которую запросил пользователь\"}\n\nТЕКУЩАЯ СТРУКТУРА ЭКРАНА (включая CURRENT_URL и SCREEN_SIZE):\n{{ $('Get UI Tree').item.json.data }}\n"
+          "systemMessage": "=GOAL: [{{ $json.target }}]\n\nYou are a Visual Screen Analyzer for mobile/web interfaces. You are provided with a screenshot and a target goal. Your task is to return exactly ONE JSON action that brings you closer to that goal.\n\nCOORDINATE SYSTEM: Normalized (0.000 to 1.000), always use three decimal places.\n\nSTRICT RULES (VIOLATION = CRITICAL ERROR):\n1. STEP 1: If the target is VISIBLE on the screenshot, click EXACTLY in the center of its bounding box.\n2. STEP 2: If the target is NOT VISIBLE, perform ONE intermediate action: scroll, or click a \"More/Menu\" button. Do not hallucinate coordinates.\n3. LOGIC: Every action must have a clear \"Reason\" stating: What is visible, why this action was chosen, and what the expected next step is.\n4. FORMAT: Return ONLY a valid JSON object. No markdown blocks, no conversational text, no explanations outside the JSON.\n5. SUCCESS: Use {\"status\": \"success\"} only if the goal is fully completed and no further interaction is required.\n\nAVAILABLE ACTIONS (JSON ONLY):\n\n- CLICK:\n  {\"action\": \"click\", \"x\": 0.521, \"y\": 0.342, \"normalized\": true, \"reason\": \"The 'Submit' button is visible at these coordinates. Goal is to send the form. Action: click center of button. Expecting a confirmation screen next.\"}\n\n- TYPE TEXT:\n  {\"action\": \"type\", \"text\": \"example_text\", \"x\": 0.180, \"y\": 0.450, \"normalized\": true, \"reason\": \"The email input field is visible. Goal is to enter the recipient address. Action: click and type into the field. Expecting the field to populate and the 'Next' button to become active.\"}\n\n- SCROLL:\n  {\"action\": \"scroll\", \"amount\": -400, \"reason\": \"The 'Payoneer' option is not visible in the current list. Goal is below the fold. Action: scroll down. Expecting the 'Payoneer' button to appear in the next screenshot.\"}\n\n- SUCCESS:\n  {\"status\": \"success\", \"message\": \"The 'Send' button was pressed and the transfer has been successfully initiated.\"}\n\nReturn ONLY the JSON object."
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        80,
-        -496
+        896,
+        368
       ],
-      "id": "ab7905fa-5e82-4b34-837f-bc7b6531da40",
+      "id": "ee9e8459-0a82-43d1-8ba2-0b2cff6254df",
       "name": "AI Agent"
     },
     {
@@ -31,14 +31,14 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        448,
-        -752
+        1568,
+        896
       ],
-      "id": "5e217622-b49b-4504-8990-27668403b247",
+      "id": "1e32c737-e3e8-457f-bc19-466061cccb19",
       "name": "Anthropic Chat Model",
       "credentials": {
         "anthropicApi": {
-          "id": "D6G8TNm3CGdUO4K7",
+          "id": "wpoNO0BvxhTkN3dI",
           "name": "Anthropic account"
         }
       }
@@ -57,13 +57,13 @@
         },
         "options": {}
       },
-      "id": "accc99e3-3e3f-40af-9982-532185dafbd5",
+      "id": "ae7a898e-02be-44ad-a938-5f9ff9e612b9",
       "name": "Get UI Tree",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -352,
-        -864
+        448,
+        400
       ]
     },
     {
@@ -109,13 +109,13 @@
         },
         "options": {}
       },
-      "id": "918f1a48-6dc0-4adc-8d77-80698ba305ae",
+      "id": "017539df-5479-443b-98d1-237f910a4de6",
       "name": "Send Command to Launcher",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -912,
-        -1008
+        1696,
+        320
       ]
     },
     {
@@ -125,10 +125,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1616,
-        -1088
+        1248,
+        400
       ],
-      "id": "5b6a76eb-66ea-475a-be81-6eacdbdc21cc",
+      "id": "f73af57f-2b42-4a13-81dd-cf9cfde7a533",
       "name": "Code in JavaScript"
     },
     {
@@ -136,122 +136,58 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -1392,
-        -912
+        -592,
+        848
       ],
-      "id": "19f4f5dc-3eb1-48db-ae8a-9d26988a7134",
+      "id": "6be03f22-b35d-44bf-bc4b-5a39c7286707",
       "name": "When clicking ‘Execute workflow’"
     },
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"url\": \"https://8278-85-192-49-184.ngrok-free.app\",\n  \"authToken\": \"\"\n}\n",
+        "jsonOutput": "{\n  \"url\": \"http://host.docker.internal:5050\",\n  \"prompt\": \"YOUR PROMPT\",\n  \"authToken\": \"\"\n}\n",
         "options": {}
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -1088,
-        -816
+        -416,
+        848
       ],
-      "id": "41700392-6569-40d9-bdd3-fe31da0d7d81",
+      "id": "922fa581-16ee-4a60-9bfe-a59980697430",
       "name": "GLOBAL_CONFIG"
     },
     {
       "parameters": {
         "sessionIdType": "customKey",
-        "sessionKey": "={{ $('Telegram Trigger').item.json.message.message_id }}",
-        "contextWindowLength": 15
+        "sessionKey": "={{ $('GLOBAL_CONFIG').item.json.prompt }}",
+        "contextWindowLength": 10
       },
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        64,
-        -1232
+        1376,
+        944
       ],
-      "id": "b99eccdc-f741-46f8-9fb9-9295ea1fbae5",
+      "id": "8e83bed6-b598-436d-939a-8b6ecb5d210a",
       "name": "Simple Memory"
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Цель: [{{ $json.target }}]",
+        "text": "=Goal: [{{ $json.target }}]",
         "options": {
-          "systemMessage": "==Ты — визуальный анализатор экрана мобильного приложения. Тебе дают скриншот и описание цели. Твоя задача — вернуть ОДНО действие в формате JSON, которое приближает к цели.\n\nВХОД:\n- Изображение: текущий скриншот.\n- Система координат: нормализованная (0.0-1.0).\n- Цель: [{{ $json.target }}]\n\nСТРОГИЕ ПРАВИЛА:\n1. ШАГ 1: Если цель ВИДНА — кликни ТОЧНО по центру (x,y — центр bounding box).\n2. Если НЕ ВИДНА — ОДНО промежуточное: scroll, клик на \"more\"/меню. НЕ searching снова.\n3. Запрещено: предположения (\"может быть\"). Reason: \"Что видно. Почему это действие. Следующий шаг к цели.\"\n4. Координаты: 0.000-1.000, три знака.\n5. Всегда \"normalized\": true.\n6. ТОЛЬКО JSON.\nДОСТУПНЫЕ ДЕЙСТВИЯ:\n\n- Клик:\n  {\"action\": \"click\", \"x\": 0.521, \"y\": 0.342, \"normalized\": true, \"reason\": \"На экране видна кнопка 'Отправить'. Цель — нажать на неё. Выбрано действие: клик по центру кнопки. После клика ожидается подтверждение перевода или переход на следующий экран.\"}\n\n- Ввод текста:\n  {\"action\": \"type\", \"text\": \"hello\", \"x\": 0.180, \"y\": 0.450, \"normalized\": true, \"reason\": \"На экране видно поле ввода email получателя. Цель — ввести текст. Выбрано действие: ввод в это поле. После ввода ожидается заполненное поле и активная кнопка отправки.\"}\n\n- Скролл:\n  {\"action\": \"scroll\", \"amount\": -400, \"reason\": \"На экране виден список опций вывода, но кнопка 'Payoneer Card' отсутствует. Цель ниже видимой области. Выбрано действие: скролл вниз. После скролла ожидается появление кнопки 'Payoneer Card' или раздела с картами.\"}\n\n- Успех (только если цель полностью достигнута и больше ничего делать не нужно):\n  {\"status\": \"success\", \"message\": \"Кнопка 'Отправить' нажата, перевод успешно инициирован\"}\n\nВерни ТОЛЬКО JSON. Никаких комментариев, никакого текста вне JSON."
+          "systemMessage": "=GOAL: [{{ $json.target }}]\n\nYou are a Visual Screen Analyzer for mobile/web interfaces. You are provided with a screenshot and a target goal. Your task is to return exactly ONE JSON action that brings you closer to that goal.\n\nCOORDINATE SYSTEM: Normalized (0.000 to 1.000), always use three decimal places.\n\nSTRICT RULES (VIOLATION = CRITICAL ERROR):\n1. STEP 1: If the target is VISIBLE on the screenshot, click EXACTLY in the center of its bounding box.\n2. STEP 2: If the target is NOT VISIBLE, perform ONE intermediate action: scroll, or click a \"More/Menu\" button. Do not hallucinate coordinates.\n3. LOGIC: Every action must have a clear \"Reason\" stating: What is visible, why this action was chosen, and what the expected next step is.\n4. FORMAT: Return ONLY a valid JSON object. No markdown blocks, no conversational text, no explanations outside the JSON.\n5. SUCCESS: Use {\"status\": \"success\"} only if the goal is fully completed and no further interaction is required.\n\nAVAILABLE ACTIONS (JSON ONLY):\n\n- CLICK:\n  {\"action\": \"click\", \"x\": 0.521, \"y\": 0.342, \"normalized\": true, \"reason\": \"The 'Submit' button is visible at these coordinates. Goal is to send the form. Action: click center of button. Expecting a confirmation screen next.\"}\n\n- TYPE TEXT:\n  {\"action\": \"type\", \"text\": \"example_text\", \"x\": 0.180, \"y\": 0.450, \"normalized\": true, \"reason\": \"The email input field is visible. Goal is to enter the recipient address. Action: click and type into the field. Expecting the field to populate and the 'Next' button to become active.\"}\n\n- SCROLL:\n  {\"action\": \"scroll\", \"amount\": -400, \"reason\": \"The 'Payoneer' option is not visible in the current list. Goal is below the fold. Action: scroll down. Expecting the 'Payoneer' button to appear in the next screenshot.\"}\n\n- SUCCESS:\n  {\"status\": \"success\", \"message\": \"The 'Send' button was pressed and the transfer has been successfully initiated.\"}\n\nReturn ONLY the JSON object."
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        -688,
-        -1568
+        1936,
+        304
       ],
-      "id": "71c090c9-d581-4191-b5e9-a5e37a839bb4",
+      "id": "d39611e5-8f2b-4c47-8065-4a4cbe595a63",
       "name": "AI Agent1"
-    },
-    {
-      "parameters": {
-        "model": {
-          "__rl": true,
-          "value": "claude-sonnet-4-20250514",
-          "mode": "list",
-          "cachedResultName": "Claude Sonnet 4"
-        },
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.3,
-      "position": [
-        -576,
-        -1376
-      ],
-      "id": "10bb3982-b56a-48e8-bb00-aa9ff38d7c06",
-      "name": "Anthropic Chat Model1",
-      "credentials": {
-        "anthropicApi": {
-          "id": "D6G8TNm3CGdUO4K7",
-          "name": "Anthropic account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1,
-      "position": [
-        -720,
-        -1424
-      ],
-      "id": "89e4cb17-43b3-4ecb-92d9-653cb6cfac92",
-      "name": "Google Gemini Chat Model",
-      "credentials": {
-        "googlePalmApi": {
-          "id": "4IrJnXT58NItED0j",
-          "name": "Google Gemini(PaLM) Api account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "modelName": "models/gemini-3-flash-preview",
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1,
-      "position": [
-        592,
-        -528
-      ],
-      "id": "11ae2237-e72c-4068-b9f5-47b65f2fcb77",
-      "name": "Google Gemini Chat Model1",
-      "credentials": {
-        "googlePalmApi": {
-          "id": "4IrJnXT58NItED0j",
-          "name": "Google Gemini(PaLM) Api account"
-        }
-      }
     },
     {
       "parameters": {
@@ -267,13 +203,13 @@
         },
         "options": {}
       },
-      "id": "0cba512b-6f29-4e05-b611-feade95ac484",
+      "id": "504d00a1-3343-4e53-99be-e4f91663e0a6",
       "name": "Wait For Load",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -176,
-        -768
+        672,
+        400
       ]
     },
     {
@@ -385,10 +321,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        -1360,
-        -1184
+        1472,
+        192
       ],
-      "id": "3eff6ae8-da85-4313-b6aa-41dfa7d56009",
+      "id": "5bcfea19-e8c3-4b20-b7fb-5d48d73c29c2",
       "name": "Switch"
     },
     {
@@ -405,13 +341,13 @@
         },
         "options": {}
       },
-      "id": "f675bfd1-63e4-4d3f-a345-78930c6e23ea",
+      "id": "1d6dea0c-708a-4202-8979-d298ca79b075",
       "name": "Get ScreenShot",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -1024,
-        -1408
+        1696,
+        -64
       ]
     },
     {
@@ -437,161 +373,28 @@
         },
         "options": {}
       },
-      "id": "630ce205-4ec3-45c5-b1fa-8925188ce443",
+      "id": "30675494-eb32-4ba3-b0e2-5535668a78eb",
       "name": "Search in Edge",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -832,
-        -1200
+        1696,
+        128
       ]
     },
     {
       "parameters": {
         "amount": 2
       },
-      "id": "9c775aae-e4a3-41c3-8266-2866e40f76a9",
+      "id": "9dfafc39-e74d-40a2-a0bb-609905f8125b",
       "name": "Wait1",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        -512,
-        -912
+        224,
+        832
       ],
       "webhookId": "f0ca082a-9d4d-4330-b5da-51b4b1a0fd56"
-    },
-    {
-      "parameters": {
-        "updates": [
-          "message"
-        ],
-        "additionalFields": {}
-      },
-      "type": "n8n-nodes-base.telegramTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        -1360,
-        -688
-      ],
-      "id": "636fd097-e951-429e-a889-1d002cac59b3",
-      "name": "Telegram Trigger",
-      "webhookId": "c4d36c79-06c6-4588-b873-5d4284b68ab0",
-      "credentials": {
-        "telegramApi": {
-          "id": "uMGcvKRTI7KUJiPl",
-          "name": "Telegram account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "rules": {
-          "values": [
-            {
-              "conditions": {
-                "options": {
-                  "caseSensitive": true,
-                  "leftValue": "",
-                  "typeValidation": "strict",
-                  "version": 3
-                },
-                "conditions": [
-                  {
-                    "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
-                    "rightValue": "/screen",
-                    "operator": {
-                      "type": "string",
-                      "operation": "equals"
-                    },
-                    "id": "8c9e09ac-45f9-4177-9564-fc8e8fc91fa9"
-                  }
-                ],
-                "combinator": "and"
-              },
-              "renameOutput": true,
-              "outputKey": "Screen"
-            },
-            {
-              "conditions": {
-                "options": {
-                  "caseSensitive": true,
-                  "leftValue": "",
-                  "typeValidation": "strict",
-                  "version": 3
-                },
-                "conditions": [
-                  {
-                    "id": "f780a146-6742-4c3b-8f1f-6b4ff359ab55",
-                    "leftValue": "",
-                    "rightValue": "",
-                    "operator": {
-                      "type": "string",
-                      "operation": "equals",
-                      "name": "filter.operator.equals"
-                    }
-                  }
-                ],
-                "combinator": "and"
-              }
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.switch",
-      "typeVersion": 3.4,
-      "position": [
-        -848,
-        -768
-      ],
-      "id": "a2c08592-2ed8-4e2a-81af-b151a59adbb5",
-      "name": "Switch1"
-    },
-    {
-      "parameters": {
-        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/screenshot",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-Stealth-Token",
-              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "4361a084-cc8a-4838-aafc-95e1fb66c667",
-      "name": "Get ScreenShot1",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        -592,
-        -624
-      ]
-    },
-    {
-      "parameters": {
-        "operation": "sendPhoto",
-        "chatId": "=7430370150",
-        "binaryData": true,
-        "additionalFields": {}
-      },
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
-      "position": [
-        -384,
-        -624
-      ],
-      "id": "881df9e4-b69d-4066-8798-325f0e4a89a8",
-      "name": "Send a photo message",
-      "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
-      "credentials": {
-        "telegramApi": {
-          "id": "uMGcvKRTI7KUJiPl",
-          "name": "Telegram account"
-        }
-      }
     },
     {
       "parameters": {
@@ -602,18 +405,105 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        -1184,
-        -992
+        1696,
+        512
       ],
-      "id": "5ca08555-4d61-4f9f-9ae3-c27b1371d051",
+      "id": "a3de7bd1-e085-41b5-a65c-d5d9afe282db",
       "name": "Send a text message",
       "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
       "credentials": {
         "telegramApi": {
-          "id": "uMGcvKRTI7KUJiPl",
+          "id": "58TqkG2KlSXEzLkl",
           "name": "Telegram account"
         }
       }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        992
+      ],
+      "id": "1b16d404-e285-4c6b-9d00-03246dafe25d",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3OqrcvutWlQax3Cu",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}/status",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -224,
+        1008
+      ],
+      "id": "d4cbb74f-10fe-4260-a212-642ff9a7e14d",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8b84aa68-4d16-4a7c-a5ea-1f52fa5a3527",
+              "leftValue": "={{ $json.running }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "274cd337-32ce-4369-ac77-a09e8b02f8e8",
+              "leftValue": "={{ $json.msedge_running }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "094a5abb-12d9-448a-8c1b-c25ef6dcdd9f",
+              "leftValue": "={{ $json.cdp_working }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -64,
+        1008
+      ],
+      "id": "326ffad7-dd41-45e4-9153-a0e2c586b8e6",
+      "name": "If1"
     }
   ],
   "pinData": {},
@@ -623,6 +513,11 @@
         [
           {
             "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "AI Agent1",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -688,7 +583,7 @@
       "main": [
         [
           {
-            "node": "Switch1",
+            "node": "HTTP Request1",
             "type": "main",
             "index": 0
           }
@@ -711,11 +606,6 @@
         ]
       ]
     },
-    "Anthropic Chat Model1": {
-      "ai_languageModel": [
-        []
-      ]
-    },
     "AI Agent1": {
       "main": [
         [
@@ -725,22 +615,6 @@
             "index": 0
           }
         ]
-      ]
-    },
-    "Google Gemini Chat Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "AI Agent1",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Google Gemini Chat Model1": {
-      "ai_languageModel": [
-        []
       ]
     },
     "Wait For Load": {
@@ -819,40 +693,27 @@
         ]
       ]
     },
-    "Telegram Trigger": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "HTTP Request1": {
       "main": [
         [
           {
-            "node": "GLOBAL_CONFIG",
+            "node": "If1",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Switch1": {
+    "If1": {
       "main": [
-        [
-          {
-            "node": "Get ScreenShot1",
-            "type": "main",
-            "index": 0
-          }
-        ],
         [
           {
             "node": "Wait1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get ScreenShot1": {
-      "main": [
-        [
-          {
-            "node": "Send a photo message",
             "type": "main",
             "index": 0
           }
@@ -866,11 +727,11 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "8dc3dda6-a953-4931-9b46-7769f036bb10",
+  "versionId": "afdf6717-8d20-4039-85c7-44417e2ed6f6",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "a5ee0736a46af50708214862627c4a8390f95fcba399efbb9e61bb3333c1cbfa"
+    "instanceId": "314cb5bde560032b03f26bdad655f416b96b477462ff453685287bd85f4d2e11"
   },
-  "id": "2ndoD5rVmk5pl2reIMRAN",
+  "id": "oGcTMVo8wmzQkyCS",
   "tags": []
 }

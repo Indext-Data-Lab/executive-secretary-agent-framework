@@ -50,6 +50,7 @@ namespace Indext.Stealth.Launcher
                 _listener.Start();
                 _startedAt = DateTime.UtcNow;
                 Console.WriteLine("Server listening on " + _config.Prefix);
+                await PrintStartupStatusAsync();
             }
             catch (Exception ex)
             {
@@ -57,7 +58,8 @@ namespace Indext.Stealth.Launcher
                 return;
             }
 
-            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownCts.Token);
+            using var linkedCts =
+                CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownCts.Token);
             try
             {
                 while (!linkedCts.Token.IsCancellationRequested)
@@ -73,11 +75,65 @@ namespace Indext.Stealth.Launcher
                         break;
                 }
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException)
+            {
+            }
             finally
             {
-                try { _listener.Stop(); } catch { }
+                try
+                {
+                    _listener.Stop();
+                }
+                catch
+                {
+                }
             }
+        }
+
+        private async Task PrintStartupStatusAsync()
+        {
+            bool msedgeRunning = Process.GetProcessesByName("msedge")
+                .Any(p => p.MainWindowHandle != IntPtr.Zero);
+
+            bool cdpConfigured = _config.CdpPort > 0;
+            bool cdpWorking = false;
+            if (cdpConfigured)
+            {
+                try
+                {
+                    // If we can query current page info, CDP is reachable.
+                    await DomAnalyzer.GetCurrentPageInfoAsync(_config.CdpPort);
+                    cdpWorking = true;
+                }
+                catch
+                {
+                    cdpWorking = false;
+                }
+            }
+
+            Console.WriteLine();
+            StartupWizard.WriteStep("=== Runtime status ===");
+            StartupWizard.WriteColored(
+                "Edge      : " + (msedgeRunning ? "running" : "not running"),
+                msedgeRunning ? ConsoleColor.Green : ConsoleColor.Red);
+
+            if (cdpConfigured)
+            {
+                var cdpLine = cdpWorking
+                    ? $"CDP       : connected on port {_config.CdpPort}"
+                    : $"CDP       : configured on port {_config.CdpPort} but not reachable";
+                StartupWizard.WriteColored(
+                    cdpLine,
+                    cdpWorking ? ConsoleColor.Green : ConsoleColor.Yellow);
+            }
+            else
+            {
+                StartupWizard.WriteColored("CDP       : disabled (cdpPort = 0)", ConsoleColor.DarkYellow);
+            }
+
+            StartupWizard.WriteColored("HTTP API  : listening on " + _config.Prefix, ConsoleColor.Cyan);
+            StartupWizard.WriteStep("======================");
+            Console.WriteLine();
         }
 
         private async Task HandleRequestAsync(HttpListenerContext context)
@@ -98,7 +154,8 @@ namespace Indext.Stealth.Launcher
             {
                 if (path.EndsWith("/status"))
                 {
-                    bool msedgeRunning = Process.GetProcessesByName("msedge").Any(p => p.MainWindowHandle != IntPtr.Zero);
+                    bool msedgeRunning = Process.GetProcessesByName("msedge")
+                        .Any(p => p.MainWindowHandle != IntPtr.Zero);
                     bool cdpWorking = false;
                     if (_config.CdpPort > 0)
                     {
@@ -107,8 +164,11 @@ namespace Indext.Stealth.Launcher
                             await DomAnalyzer.GetCurrentPageInfoAsync(_config.CdpPort);
                             cdpWorking = true;
                         }
-                        catch { }
+                        catch
+                        {
+                        }
                     }
+
                     var status = new StatusResponse
                     {
                         Running = true,
@@ -121,29 +181,37 @@ namespace Indext.Stealth.Launcher
                     await SendTextResponse(response, json, 200, "application/json; charset=utf-8");
                     return;
                 }
+
                 if (path.EndsWith("/help"))
                 {
                     var help = new StringBuilder();
                     help.AppendLine("Indext Stealth Launcher — доступные команды (GET)");
                     help.AppendLine();
-                    help.AppendLine("  /list           — элементы UI окна Edge (кнопки, поля, ссылки) + размер экрана; с CDP — URL и вкладка, DOM активной вкладки");
+                    help.AppendLine(
+                        "  /list           — элементы UI окна Edge (кнопки, поля, ссылки) + размер экрана; с CDP — URL и вкладка, DOM активной вкладки");
                     help.AppendLine("  /screenshot     — скриншот (PNG)");
-                    help.AppendLine("  /wait-for-load  — ожидание загрузки страницы. Параметры: timeout (мс), settle (мс)");
-                    help.AppendLine("  /search-url     — переход по URL или поиск. Параметры: url= или q= (поиск в Google). Требуется CDP");
-                    help.AppendLine("  /status         — статус сервера (JSON: running, uptime_seconds, msedge_running, cdp_working, cdp_port)");
+                    help.AppendLine(
+                        "  /wait-for-load  — ожидание загрузки страницы. Параметры: timeout (мс), settle (мс)");
+                    help.AppendLine(
+                        "  /search-url     — переход по URL или поиск. Параметры: url= или q= (поиск в Google). Требуется CDP");
+                    help.AppendLine(
+                        "  /status         — статус сервера (JSON: running, uptime_seconds, msedge_running, cdp_working, cdp_port)");
                     help.AppendLine("  /help           — этот список команд");
                     help.AppendLine("  /shutdown       — корректное завершение сервера");
                     help.AppendLine();
-                    help.AppendLine("Действия (query): ?x=100&y=200 — клик; ?action=type&text=Hello — ввод; ?action=key&text=ENTER — клавиша; ?action=scroll&amount=-120 — скролл");
+                    help.AppendLine(
+                        "Действия (query): ?x=100&y=200 — клик; ?action=type&text=Hello — ввод; ?action=key&text=ENTER — клавиша; ?action=scroll&amount=-120 — скролл");
                     await SendTextResponse(response, help.ToString());
                     return;
                 }
+
                 if (path.EndsWith("/shutdown"))
                 {
                     _shutdownCts.Cancel();
                     await SendTextResponse(response, "OK");
                     return;
                 }
+
                 if (path.EndsWith("/list"))
                 {
                     Console.WriteLine("Request received: /list");
@@ -158,16 +226,30 @@ namespace Indext.Stealth.Launcher
                             var domList = await DomAnalyzer.GetDomElementListAsync(_config.CdpPort);
                             if (!string.IsNullOrEmpty(domList)) domBlock = domList;
                         }
-                        catch (TypeInitializationException) { }
-                        catch (Exception) { }
+                        catch (TypeInitializationException)
+                        {
+                        }
+                        catch (Exception)
+                        {
+                        }
                     }
+
                     try
                     {
                         UIAnalyzer analyzer = new UIAnalyzer();
                         uiaBlock = analyzer.GetElementList() ?? "";
                     }
-                    catch (TypeInitializationException) { }
-                    catch (Exception) { }
+                    catch (TypeInitializationException)
+                    {
+                    }
+                    catch (Exception)
+                    {
+                    }
+
+                    // Если есть DOM через CDP, UIA-элементы Edge (кнопки вкладок, назад/вперёд, адресная строка и т.п.)
+                    // только засоряют список. В этом случае оставляем только DOM.
+                    if (!string.IsNullOrEmpty(domBlock))
+                        uiaBlock = "";
 
                     var (mergedLines, screenSizeLine) = MergeElementLists(domBlock, uiaBlock);
                     var list = new StringBuilder();
@@ -180,7 +262,8 @@ namespace Indext.Stealth.Launcher
                     {
                         try
                         {
-                            var (scrollX, scrollY, rawInfo) = await DomAnalyzer.GetScrollAndFocusAsync(_config.CdpPort);
+                            var (scrollX, scrollY, rawInfo) =
+                                await DomAnalyzer.GetScrollAndFocusAsync(_config.CdpPort);
 
                             list.AppendLine("SCROLL_X: " + scrollX);
                             list.AppendLine("SCROLL_Y: " + scrollY);
@@ -200,7 +283,8 @@ namespace Indext.Stealth.Launcher
                                 {
                                     bool can = bool.TryParse(canStr, out bool val) ? val : false;
                                     list.AppendLine("CAN_SCROLL_DOWN: " + can.ToString().ToLower());
-                                    list.AppendLine("SCROLLED_MAX: " + (!can).ToString().ToLower());  // если !can → на пределе
+                                    list.AppendLine("SCROLLED_MAX: " +
+                                                    (!can).ToString().ToLower()); // если !can → на пределе
                                 }
 
                                 if (dict.TryGetValue("focused", out var focused))
@@ -210,11 +294,15 @@ namespace Indext.Stealth.Launcher
                                     list.AppendLine("FOCUSED_VALUE: " + value);
                             }
                         }
-                        catch (Exception) { }
+                        catch (Exception)
+                        {
+                        }
                     }
+
                     list.AppendLine();
                     if (!string.IsNullOrEmpty(screenSizeLine))
                         list.AppendLine(screenSizeLine);
+                    list.AppendLine("LEGEND: i=input, ta=textarea, b=button, c=cell, v:1=visible, v:0=hidden");
                     await SendTextResponse(response, list.ToString());
                 }
                 else if (path.EndsWith("/search-url"))
@@ -233,20 +321,26 @@ namespace Indext.Stealth.Launcher
 
                     if (string.IsNullOrEmpty(navigateUrl))
                     {
-                        await SendTextResponse(response, "Error: provide query parameter url= or q= (search query)", 400);
+                        await SendTextResponse(response, "Error: provide query parameter url= or q= (search query)",
+                            400);
                         return;
                     }
+
                     if (_config.CdpPort <= 0)
                     {
                         await SendTextResponse(response, "Error: CDP required; set cdpPort in config.json", 501);
                         return;
                     }
+
                     bool ok = await DomAnalyzer.NavigateToAsync(_config.CdpPort, navigateUrl);
                     if (!ok)
                     {
-                        await SendTextResponse(response, "Error: navigation failed (is browser running with --remote-debugging-port=" + _config.CdpPort + "?)", 502);
+                        await SendTextResponse(response,
+                            "Error: navigation failed (is browser running with --remote-debugging-port=" +
+                            _config.CdpPort + "?)", 502);
                         return;
                     }
+
                     await SendTextResponse(response, "OK\nnavigated: " + navigateUrl);
                 }
                 else if (path.EndsWith("/screenshot"))
@@ -258,6 +352,7 @@ namespace Indext.Stealth.Launcher
                         await SendTextResponse(response, "Error: screenshot file not found", 500);
                         return;
                     }
+
                     await SendFileResponse(response, filePath, "image/png");
                 }
                 else if (path.EndsWith("/wait-for-load"))
@@ -286,6 +381,7 @@ namespace Indext.Stealth.Launcher
                             var (u, _) = await DomAnalyzer.GetCurrentPageInfoAsync(_config.CdpPort);
                             if (!string.IsNullOrEmpty(u)) url = u;
                         }
+
                         responseText = string.IsNullOrEmpty(url)
                             ? "Page loaded\nstatus: complete"
                             : $"Page {url} loaded\nstatus: complete";
@@ -361,7 +457,8 @@ namespace Indext.Stealth.Launcher
             }
         }
 
-        private async Task SendTextResponse(HttpListenerResponse response, string text, int statusCode = 200, string? contentType = null)
+        private async Task SendTextResponse(HttpListenerResponse response, string text, int statusCode = 200,
+            string? contentType = null)
         {
             try
             {
@@ -372,7 +469,9 @@ namespace Indext.Stealth.Launcher
                 await response.OutputStream.WriteAsync(buffer, 0, buffer.Length);
                 response.OutputStream.Close();
             }
-            catch { }
+            catch
+            {
+            }
         }
 
         private async Task SendFileResponse(HttpListenerResponse response, string path, string contentType)
@@ -385,9 +484,11 @@ namespace Indext.Stealth.Launcher
                 await response.OutputStream.WriteAsync(fileBytes, 0, fileBytes.Length);
                 response.OutputStream.Close();
             }
-            catch { }
+            catch
+            {
+            }
         }
-    
+
         private async Task<bool> WaitForPageLoadAsync(int timeoutMs = 3000)
         {
             const int POLL_INTERVAL_MS = 400;
@@ -399,7 +500,7 @@ namespace Indext.Stealth.Launcher
                 if (state == "complete")
                 {
                     Console.WriteLine("Page load complete detected");
-                    await Task.Delay(600); 
+                    await Task.Delay(600);
                     return true;
                 }
 
@@ -412,7 +513,8 @@ namespace Indext.Stealth.Launcher
 
         private const int DedupeRadiusPx = 25;
 
-        private static (List<string> mergedLines, string? screenSizeLine) MergeElementLists(string domBlock, string uiaBlock)
+        private static (List<string> mergedLines, string? screenSizeLine) MergeElementLists(string domBlock,
+            string uiaBlock)
         {
             var screenSizeLine = (string?)null;
             var entries = new List<(int cx, int cy, string line, bool isDom, bool hasInfo)>();
@@ -435,6 +537,7 @@ namespace Indext.Stealth.Launcher
                     screenSizeLine = line;
                     continue;
                 }
+
                 if (line.StartsWith("Edge not found") || line.StartsWith("Window not found"))
                     continue;
                 if (TryParseElementLine(line, out int cx, out int cy, out bool isDom, out bool hasInfo))
@@ -470,13 +573,17 @@ namespace Indext.Stealth.Launcher
 
         private static bool TryParseElementLine(string line, out int cx, out int cy, out bool isDom, out bool hasInfo)
         {
-            cx = 0; cy = 0; isDom = false; hasInfo = false;
+            cx = 0;
+            cy = 0;
+            isDom = false;
+            hasInfo = false;
             var parts = line.Split('|');
             if (parts.Length < 3) return false;
             var typeName = parts[0].Split(new[] { ':' }, 2);
             if (typeName.Length != 2) return false;
             var coords = parts[1].Split(',');
-            if (coords.Length != 2 || !int.TryParse(coords[0], out cx) || !int.TryParse(coords[1], out cy)) return false;
+            if (coords.Length != 2 || !int.TryParse(coords[0], out cx) || !int.TryParse(coords[1], out cy))
+                return false;
             string type = typeName[0], name = typeName[1];
             isDom = type.Length > 0 && char.IsLower(type[0]);
             hasInfo = name != "[Unnamed]" && !string.IsNullOrWhiteSpace(name);
@@ -507,9 +614,9 @@ namespace Indext.Stealth.Launcher
                 var browser = GetActiveBrowserWindow();
                 if (browser == null) return null;
 
-             
+
                 var progressBar = browser.FindFirst(TreeScope.Descendants,
-                    new PropertyCondition(AutomationElement.AutomationIdProperty, "progressBar")); 
+                    new PropertyCondition(AutomationElement.AutomationIdProperty, "progressBar"));
 
                 if (progressBar != null && progressBar.Current.IsEnabled)
                     return "loading";
@@ -527,7 +634,7 @@ namespace Indext.Stealth.Launcher
             var processes = Process.GetProcessesByName("msedge")
                 .Concat(Process.GetProcessesByName("chrome"))
                 .Where(p => p.MainWindowHandle != IntPtr.Zero)
-                .OrderByDescending(p => p.StartTime) 
+                .OrderByDescending(p => p.StartTime)
                 .FirstOrDefault();
 
             return processes != null
@@ -538,15 +645,10 @@ namespace Indext.Stealth.Launcher
 
     internal sealed class StatusResponse
     {
-        [JsonPropertyName("running")]
-        public bool Running { get; set; }
-        [JsonPropertyName("uptime_seconds")]
-        public int UptimeSeconds { get; set; }
-        [JsonPropertyName("msedge_running")]
-        public bool MsedgeRunning { get; set; }
-        [JsonPropertyName("cdp_working")]
-        public bool CdpWorking { get; set; }
-        [JsonPropertyName("cdp_port")]
-        public int CdpPort { get; set; }
+        [JsonPropertyName("running")] public bool Running { get; set; }
+        [JsonPropertyName("uptime_seconds")] public int UptimeSeconds { get; set; }
+        [JsonPropertyName("msedge_running")] public bool MsedgeRunning { get; set; }
+        [JsonPropertyName("cdp_working")] public bool CdpWorking { get; set; }
+        [JsonPropertyName("cdp_port")] public int CdpPort { get; set; }
     }
 }
