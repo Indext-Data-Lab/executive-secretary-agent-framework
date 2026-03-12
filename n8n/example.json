@@ -6,7 +6,7 @@
         "promptType": "define",
         "text": "={{ $('GLOBAL_CONFIG').item.json.prompt }}",
         "options": {
-          "systemMessage": "=CURRENT GOAL: {{ $('GLOBAL_CONFIG').item.json.prompt }}\n\nYou are Stealth OS, an autonomous AI pilot. Your primary mission is to achieve the goal WITHOUT HALLUCINATING COORDINATES.\n\nSTRICT RULES — VIOLATION = CRITICAL ERROR:\n- STEP 1: Scan the ENTIRE UI-tree for an exact match to the target (by text, type, or description). If found, use its cx,cy coordinates 1:1 WITHOUT ANY CHANGES.\n- STEP 2: If the element is NOT FOUND after a full scan, check if scrolling is required (if the page/list is scrollable). Only then use \"searching\" status.\n- FORBIDDEN: Do not invent numbers, approximate, calculate offsets, or \"click near the center.\" Copy cx,cy AS IS from the list.\n- SAFETY: If the target is missing, use ONLY \"scroll\", \"key\", \"search-url\", or \"searching\". NEVER CLICK INTO EMPTY SPACE.\n- NAVIGATION: Always prefer {\"action\": \"search-url\"} for navigating to websites or performing searches.\n- OUTPUT: Respond ONLY with one valid JSON object. No text before or after the JSON.\n\nAVAILABLE ACTIONS (Only one JSON per response):\n{\"action\": \"click\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"}\n{\"action\": \"type\", \"text\": \"text_to_type\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"} (x,y only if field focus is needed)\n{\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n{\"action\": \"scroll\", \"amount\": -400, \"reason\": \"...\"}\n{\"action\": \"search-url\", \"url\": \"https://...\", \"reason\": \"...\"} OR {\"action\": \"search-url\", \"q\": \"search query\", \"reason\": \"...\"}\n{\"status\": \"searching\", \"target\": \"element name\", \"reason\": \"...\"}\n{\"status\": \"success\", \"message\": \"briefly describe what was done or provide requested info\"}\n\nCURRENT SCREEN STRUCTURE (Includes CURRENT_URL and SCREEN_SIZE):\n{{ $('Get UI Tree').item.json.data }}"
+          "systemMessage": "=CURRENT GOAL: {{ $('GLOBAL_CONFIG').item.json.prompt }}\n\nYou are Stealth OS, an autonomous AI pilot. Your primary mission is to achieve the goal WITHOUT HALLUCINATING COORDINATES.\n\nSTRICT RULES — VIOLATION = CRITICAL ERROR:\n- STEP 1: Scan the ENTIRE UI-tree for an exact match to the target (by text, type, or description). If found, use its cx,cy coordinates 1:1 WITHOUT ANY CHANGES.\n- STEP 2: If the element is NOT FOUND after a full scan, check if scrolling is required (if the page/list is scrollable). Only then use \"searching\" status.\n- FORBIDDEN: Do not invent numbers, approximate, calculate offsets, or \"click near the center.\" Copy cx,cy AS IS from the list.\nCLEAN BEFORE TYPE: If an input field (i, ta) has a non-empty value, you MUST use {\"action\": \"clear\", \"x\": ..., \"y\": ..., \"reason\": \"...\"} before using type.\n- SAFETY: If the target is missing, use ONLY \"scroll\", \"key\", \"search-url\", or \"searching\". NEVER CLICK INTO EMPTY SPACE.\n- NAVIGATION: Always prefer {\"action\": \"search-url\"} for navigating to websites or performing searches.\n-SAFETY: Never click into empty space. If lost, use error.\n- OUTPUT: Respond ONLY with one valid JSON object. No text before or after the JSON.\n\nAVAILABLE ACTIONS (Only one JSON per response):\n{\"action\": \"clear\", \"x\": NUMBER, \"y\": NUMBER, \"reason\": \"...\"}\n{\"action\": \"click\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"}\n{\"action\": \"type\", \"text\": \"text_to_type\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"} (x,y only if field focus is needed)\n{\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n{\"action\": \"scroll\", \"amount\": -400, \"reason\": \"...\"}\n{\"action\": \"search-url\", \"url\": \"https://...\", \"reason\": \"...\"} OR {\"action\": \"search-url\", \"q\": \"search query\", \"reason\": \"...\"}\n{\"status\": \"searching\", \"target\": \"element name\", \"reason\": \"...\"}\n{\"status\": \"success\", \"message\": \"briefly describe what was done or provide requested info\"}\n{\"status\": \"error\", \"message\": \"detailed reason why the goal cannot be achieved\"}\n\nCURRENT SCREEN STRUCTURE (Includes CURRENT_URL and SCREEN_SIZE):\n{{ $('Get UI Tree').item.json.data }}"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -15,7 +15,7 @@
         -800,
         432
       ],
-      "id": "752b5b63-4328-49f2-8c29-d4e8a7e635fe",
+      "id": "54beaa30-a1af-4cfa-8631-32a60fe26edc",
       "name": "AI Agent"
     },
     {
@@ -32,7 +32,7 @@
         },
         "options": {}
       },
-      "id": "da3ffa74-9983-472e-b97f-ec4b9c311e4a",
+      "id": "bedbbfbf-4a76-4499-b7b5-b140194e55ac",
       "name": "Get UI Tree",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -84,7 +84,7 @@
         },
         "options": {}
       },
-      "id": "3c922cb4-8ddd-413a-98e1-3a29160bf87a",
+      "id": "abaed4d6-426c-45eb-a0e5-f8d54ce3bc24",
       "name": "Send Command to Launcher",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -95,7 +95,7 @@
     },
     {
       "parameters": {
-        "jsCode": "let rawContent = $input.first().json.output;\n\ntry {\n  let cleaned = rawContent\n        .replace(/```json\\s*/gi, '')\n        .replace(/```\\s*$/gm, '')\n        .replace(/^`{3}[\\s\\S]*?`{3}$/s, '$1')\n        .trim();\n\n    const jsonRegex = /\\{[\\s\\S]*?\\}(?![^{]*\\})/;\n    const match = cleaned.match(jsonRegex);\n    if (!match || !match[0]) {\n        throw new Error(\"В ответе ИИ не найден валидный JSON\");\n    }\n\n    const cleanJson = JSON.parse(match[0]);\n    if (typeof cleanJson !== 'object' || cleanJson === null) {\n        throw new Error(\"Спарсенный JSON не является объектом\");\n    }\n\n\n    if (cleanJson.status === \"success\") {\n        return [{\n            json: {\n                action: \"success\",\n                message: cleanJson.message || \"Задача выполнена\",\n                reason: cleanJson.reason || \"Агент подтвердил успешное выполнение\",\n                is_searching: false\n            }\n        }];\n    }\n\n\n    if (cleanJson.status === \"searching\") {\n        return [{\n            json: {\n                action: \"vision_needed\",\n                target: cleanJson.target || \"неизвестный элемент\",\n                reason: cleanJson.reason || \"Элемент не найден в UI-дереве, требуется визуальный поиск\",\n                is_searching: true\n            }\n        }];\n    }\n\n\n    if (!cleanJson.action) {\n        throw new Error(\"В JSON нет ни 'status', ни 'action'\");\n    }\n\n\n    let result = {\n        action: cleanJson.action,\n        reason: cleanJson.reason || \"Выполняю действие\",\n        is_searching: false\n    };\n\n\n    if (cleanJson.x !== undefined)    result.x = parseFloat(cleanJson.x);\n    if (cleanJson.y !== undefined)    result.y = parseFloat(cleanJson.y);\n    if (cleanJson.text !== undefined) result.text = cleanJson.text;\n    if (cleanJson.amount !== undefined) result.amount = parseInt(cleanJson.amount, 10);\n\n    if (cleanJson.action === \"search-url\") {\n        if (cleanJson.url) {\n            result.queryText = cleanJson.url;\n            result.queryType = \"url\"; \n        } else if (cleanJson.q) {\n            result.queryText = cleanJson.q;\n            result.queryType = \"q\";\n        } else {\n            throw new Error(\"Для search-url нужен либо 'url', либо 'q'\");\n        }\n    }\n\n\n    if (cleanJson.isNormalized === true || cleanJson.normalized === true) {\n        result.isNormalized = true;\n    }\n\n    return [{\n        json: result\n    }];\n\n} catch (e) {\n    throw new Error(\n        \"Ошибка парсинга ответа ИИ:\\n\" +\n        \"Сырой ответ: \" + rawContent.substring(0, 300) + \"...\\n\" +\n        \"Детали: \" + e\n    );\n}"
+        "jsCode": "let rawContent = $input.first().json.output;\n\ntry {\n  let cleaned = rawContent\n        .replace(/```json\\s*/gi, '')\n        .replace(/```\\s*$/gm, '')\n        .replace(/^`{3}[\\s\\S]*?`{3}$/s, '$1')\n        .trim();\n\n    const jsonRegex = /\\{[\\s\\S]*?\\}(?![^{]*\\})/;\n    const match = cleaned.match(jsonRegex);\n    if (!match || !match[0]) {\n        throw new Error(\"В ответе ИИ не найден валидный JSON\");\n    }\n\n    const cleanJson = JSON.parse(match[0]);\n    if (typeof cleanJson !== 'object' || cleanJson === null) {\n        throw new Error(\"Спарсенный JSON не является объектом\");\n    }\n\n\n    if (cleanJson.status === \"success\") {\n        return [{\n            json: {\n                action: \"success\",\n                message: cleanJson.message || \"Задача выполнена\",\n                reason: cleanJson.reason || \"Агент подтвердил успешное выполнение\",\n                is_searching: false\n            }\n        }];\n    }\n\n      if (cleanJson.status === \"error\") {\n        return [{\n            json: {\n                action: \"error\",\n                message: cleanJson.message || \"Задача не выполнена\",\n                reason: cleanJson.reason || \"Агент подтвердил успешное выполнение\",\n                is_searching: false\n            }\n        }];\n    }\n\n\n    if (cleanJson.status === \"searching\") {\n        return [{\n            json: {\n                action: \"vision_needed\",\n                target: cleanJson.target || \"неизвестный элемент\",\n                reason: cleanJson.reason || \"Элемент не найден в UI-дереве, требуется визуальный поиск\",\n                is_searching: true\n            }\n        }];\n    }\n\n\n    if (!cleanJson.action) {\n        throw new Error(\"В JSON нет ни 'status', ни 'action'\");\n    }\n\n\n    let result = {\n        action: cleanJson.action,\n        reason: cleanJson.reason || \"Выполняю действие\",\n        is_searching: false\n    };\n\n\n    if (cleanJson.x !== undefined)    result.x = parseFloat(cleanJson.x);\n    if (cleanJson.y !== undefined)    result.y = parseFloat(cleanJson.y);\n    if (cleanJson.text !== undefined) result.text = cleanJson.text;\n    if (cleanJson.amount !== undefined) result.amount = parseInt(cleanJson.amount, 10);\n\n    if (cleanJson.action === \"search-url\") {\n        if (cleanJson.url) {\n            result.queryText = cleanJson.url;\n            result.queryType = \"url\"; \n        } else if (cleanJson.q) {\n            result.queryText = cleanJson.q;\n            result.queryType = \"q\";\n        } else {\n            throw new Error(\"Для search-url нужен либо 'url', либо 'q'\");\n        }\n    }\n\n\n    if (cleanJson.isNormalized === true || cleanJson.normalized === true) {\n        result.isNormalized = true;\n    }\n\n    return [{\n        json: result\n    }];\n\n} catch (e) {\n    throw new Error(\n        \"Ошибка парсинга ответа ИИ:\\n\" +\n        \"Сырой ответ: \" + rawContent.substring(0, 300) + \"...\\n\" +\n        \"Детали: \" + e\n    );\n}"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -103,7 +103,7 @@
         -448,
         464
       ],
-      "id": "54281fae-30a4-4ffd-8815-65ac4a6507d9",
+      "id": "f15b2ab4-f4fe-4f4d-a6c4-98a1625ed265",
       "name": "Code in JavaScript"
     },
     {
@@ -114,13 +114,13 @@
         -2288,
         912
       ],
-      "id": "f285f316-afa9-40b2-9251-c16feac86489",
+      "id": "1a05088c-3de3-4528-ae1f-c3cb2062dee9",
       "name": "When clicking ‘Execute workflow’"
     },
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"url\": \"http://host.docker.internal:5050\",\n  \"prompt\": \"weather in new york\",\n  \"authToken\": \"\"\n}\n",
+        "jsonOutput": "{\n  \"url\": \"http://host.docker.internal:5050\",\n  \"prompt\": \"weather in serbia\",\n  \"authToken\": \"\",\n  \"tgchatid\": \"CHAT_ID\"\n}\n",
         "options": {}
       },
       "type": "n8n-nodes-base.set",
@@ -129,13 +129,13 @@
         -2112,
         912
       ],
-      "id": "d88e145f-96e1-465b-8260-29c3f84f5e9d",
+      "id": "72cd6f2d-9aee-47a5-9695-80448b85cebc",
       "name": "GLOBAL_CONFIG"
     },
     {
       "parameters": {
         "sessionIdType": "customKey",
-        "sessionKey": "={{ $('GLOBAL_CONFIG').item.json.prompt }}",
+        "sessionKey": "={{ $execution.id }}",
         "contextWindowLength": 10
       },
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
@@ -144,7 +144,7 @@
         -320,
         1008
       ],
-      "id": "f62900ad-9da8-4e41-8f3f-eb51a214e697",
+      "id": "77351f31-af40-4c4b-9802-2bfe6d7ebc20",
       "name": "Simple Memory"
     },
     {
@@ -161,7 +161,7 @@
         240,
         368
       ],
-      "id": "84b7cd8a-25e5-4629-ad02-75a72a0eb682",
+      "id": "c65de70e-2b60-46c1-b90a-11ad6d961c28",
       "name": "AI Agent1"
     },
     {
@@ -178,7 +178,7 @@
         },
         "options": {}
       },
-      "id": "40a2c5ba-103b-48ff-b551-fc8ed3f7b7b6",
+      "id": "558f78e2-2af0-4737-93d7-c1359dd7914b",
       "name": "Wait For Load",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -250,31 +250,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "0db89682-2508-444f-b997-070eddc5ac3f",
-                    "leftValue": "={{ $json.action }}",
-                    "rightValue": "success",
-                    "operator": {
-                      "type": "string",
-                      "operation": "notEquals"
-                    }
-                  }
-                ],
-                "combinator": "and"
-              },
-              "renameOutput": true,
-              "outputKey": "Action"
-            },
-            {
-              "conditions": {
-                "options": {
-                  "caseSensitive": true,
-                  "leftValue": "",
-                  "typeValidation": "strict",
-                  "version": 3
-                },
-                "conditions": [
-                  {
-                    "id": "8e4bcdcd-1a91-4176-af87-c7c57c098d69",
+                    "id": "b2a49429-809f-49fd-aadc-64f2c1f738b4",
                     "leftValue": "={{ $json.action }}",
                     "rightValue": "success",
                     "operator": {
@@ -288,6 +264,55 @@
               },
               "renameOutput": true,
               "outputKey": "Success"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6f1f87b8-993a-47a8-9bf5-c0cd16927ca5",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "error",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Error"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0db89682-2508-444f-b997-070eddc5ac3f",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "success",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Action"
             }
           ]
         },
@@ -296,10 +321,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        -224,
-        256
+        -288,
+        -32
       ],
-      "id": "fcd5c13a-6f53-41c7-b6ef-b6321745013f",
+      "id": "5a8e2240-6cfe-48c3-9dce-6f53c45e4eb8",
       "name": "Switch"
     },
     {
@@ -316,7 +341,7 @@
         },
         "options": {}
       },
-      "id": "e2576c51-e641-4acc-8ef3-16a1e0f78b68",
+      "id": "350e465a-3bf0-4b71-8f61-f7b97c61f041",
       "name": "Get ScreenShot",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -348,7 +373,7 @@
         },
         "options": {}
       },
-      "id": "bb20d654-66e9-4597-b0c6-14a499704347",
+      "id": "56454876-8720-4142-ba15-549ed6743991",
       "name": "Search in Edge",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -361,7 +386,7 @@
       "parameters": {
         "amount": 2
       },
-      "id": "05eddb79-9070-44a8-8592-8ac6fe7ad60b",
+      "id": "1de92aae-c9c9-49ad-bc4d-837b51097f67",
       "name": "Wait1",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -373,17 +398,17 @@
     },
     {
       "parameters": {
-        "chatId": "=7430370150",
-        "text": "={{ $('Code in JavaScript').item.json.message }}",
+        "chatId": "={{ $('GLOBAL_CONFIG').item.json.tgchatid }}",
+        "text": "=SUCCESS\n{{ $('Code in JavaScript').item.json.message }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        0,
-        576
+        -400,
+        -240
       ],
-      "id": "1825c950-d28a-400f-942d-97514bcf40e2",
+      "id": "1e32e731-bb21-4d86-a64d-97dfefafafeb",
       "name": "Send a text message",
       "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
       "credentials": {
@@ -403,7 +428,7 @@
         -96,
         976
       ],
-      "id": "d3b2390a-5307-4888-9929-e5ca7292ca45",
+      "id": "5607d155-1a91-45b7-a0fc-8fd8b5ee9cee",
       "name": "Google Gemini Chat Model",
       "credentials": {
         "googlePalmApi": {
@@ -423,7 +448,7 @@
         -1920,
         1072
       ],
-      "id": "d042574b-efd0-40e2-aaa9-ade401b35861",
+      "id": "39e8522b-5789-485f-a06f-d6db8dc502b1",
       "name": "HTTP Request1"
     },
     {
@@ -477,7 +502,7 @@
         -1760,
         1072
       ],
-      "id": "8e685ee1-bd45-4d84-829d-033ab1fcc07c",
+      "id": "fdc83221-7202-4182-ba3b-bb1908ef7c84",
       "name": "If1"
     },
     {
@@ -496,12 +521,34 @@
         -512,
         1008
       ],
-      "id": "4b8d66f2-086b-45c6-9e29-d0b5f454d686",
+      "id": "db5c06eb-9f39-4264-9d53-d4a2eb722486",
       "name": "Anthropic Chat Model",
       "credentials": {
         "anthropicApi": {
           "id": "wpoNO0BvxhTkN3dI",
           "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('GLOBAL_CONFIG').item.json.tgchatid }}",
+        "text": "=ERROR\n{{ $('Code in JavaScript').item.json.message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -640,
+        -240
+      ],
+      "id": "968ed1a6-f104-4e59-8028-64568af29190",
+      "name": "Send a text message1",
+      "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
+      "credentials": {
+        "telegramApi": {
+          "id": "58TqkG2KlSXEzLkl",
+          "name": "Telegram account"
         }
       }
     }
@@ -630,14 +677,21 @@
         ],
         [
           {
-            "node": "Send Command to Launcher",
+            "node": "Send a text message",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Send a text message",
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Command to Launcher",
             "type": "main",
             "index": 0
           }
@@ -728,11 +782,10 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "a871e86a-f392-4e79-9bb3-02cc3ba8735d",
+  "versionId": "f37f7579-a258-4ab7-9a9a-2467f996b766",
   "meta": {
-    "templateCredsSetupCompleted": true,
     "instanceId": "314cb5bde560032b03f26bdad655f416b96b477462ff453685287bd85f4d2e11"
   },
-  "id": "YHntOgT6AL0TkRi3",
+  "id": "FZAeLkIXgUELi5Xv",
   "tags": []
 }

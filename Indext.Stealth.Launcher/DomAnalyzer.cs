@@ -18,98 +18,96 @@ namespace Indext.Stealth.Launcher
     {
         private const string DomScript = @"
 (function(){
-  var sel = 'a, button, input, textarea, img, [role=""button""], [contenteditable=""true""], select, [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3, .primary-btn, .secondary-btn, .copy-btn, .suggestion-item, div, span';
+  var sel = 'a, button, input, textarea, select, img, td, [role=""button""], [contenteditable=""true""], [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3, .primary-btn, .secondary-btn, .copy-btn, .suggestion-item, .modal-item';
   var nodes = document.querySelectorAll(sel);
   var out = [];
 
-  // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ td -> th
-  var labelSel = 'th';
-  var labelNodes = document.querySelectorAll(labelSel);
-  var labels = [];
-  for (var li = 0; li < labelNodes.length; li++) {
-    var le = labelNodes[li];
+  var headers = [];
+  var thNodes = document.querySelectorAll('th');
+  for (var li = 0; li < thNodes.length; li++) {
+    var le = thNodes[li];
     var txt = (le.innerText || le.textContent || '').toString().trim();
     if (!txt) continue;
     var lr = le.getBoundingClientRect();
     if (lr.width < 5 || lr.height < 5) continue;
-    labels.push({
+    headers.push({
       text: txt.substring(0, 80).replace(/\|/g,' ').replace(/\r?\n/g,' '),
       cx: lr.left + lr.width / 2,
-      cy: lr.top + lr.height / 2,
-      tag: le.tagName.toLowerCase()
+      cy: lr.top + lr.height / 2
     });
   }
-
-  var headers = labels.filter(function(l) { return l.tag === 'th'; });
 
   function findHeaderForCell(r) {
     if (!headers.length) return null;
     var cx = r.left + r.width / 2;
-    var best = null;
-    var bestDx = Infinity;
+    var best = null, bestDx = Infinity;
     for (var i = 0; i < headers.length; i++) {
       var h = headers[i];
       if (h.cy > r.top) continue;
       var dx = Math.abs(h.cx - cx);
-      if (dx < bestDx) {
-        bestDx = dx;
-        best = h;
-      }
+      if (dx < bestDx) { bestDx = dx; best = h; }
     }
     return best;
   }
 
-  var scrollX = window.scrollX || window.pageXOffset || 0;
-  var scrollY = window.scrollY || window.pageYOffset || 0;
   var viewportWidth = window.innerWidth || document.documentElement.clientWidth;
   var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-  
-  for (var i = 0; i < Math.min(nodes.length, 300); i++) {
-    var r = nodes[i].getBoundingClientRect();
+
+  for (var i = 0; i < Math.min(nodes.length, 400); i++) {
+    var el = nodes[i];
+    var r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
 
-    var isVisible = (
-      r.right > 0 &&
-      r.left < viewportWidth &&
-      r.bottom > 0 &&
-      r.top < viewportHeight
-    );
-    
-
-    var style = window.getComputedStyle(nodes[i]);
+    var isVisible = (r.right > 0 && r.left < viewportWidth && r.bottom > 0 && r.top < viewportHeight);
+    var style = window.getComputedStyle(el);
     var isFixedOrSticky = (style.position === 'fixed' || style.position === 'sticky');
 
-    var rawName = (nodes[i].innerText || nodes[i].value || nodes[i].getAttribute('aria-label') || nodes[i].getAttribute('alt') || nodes[i].getAttribute('title') || nodes[i].placeholder || nodes[i].name || nodes[i].id || '').toString().substring(0, 60);
-    var name = rawName;
+    var tagName = el.tagName.toLowerCase();
+    if (tagName === 'div' || tagName === 'span') {
+      var cls = (el.className || '').toString();
+      if (cls.indexOf('primary-btn') !== -1 || cls.indexOf('secondary-btn') !== -1 || cls.indexOf('copy-btn') !== -1)
+        tagName = 'button';
+    }
+
+    var isField = (tagName === 'input' || tagName === 'textarea' || tagName === 'select');
+    var name = '';
+    if (isField) {
+      name = (el.getAttribute('aria-label') || el.getAttribute('title') || el.placeholder || el.name || el.id || '').toString().trim().substring(0, 60);
+    } else if (tagName === 'td') {
+      name = '';
+    } else {
+      name = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('alt') || el.getAttribute('title') || el.placeholder || el.name || el.id || '').toString().trim().substring(0, 60);
+    }
     if (!name) name = '[Unnamed]';
 
-  
+    var fieldValue = isField ? (el.value || '').toString().trim().substring(0, 200).replace(/[\r\n]+/g,' ') : '';
+
     var cellText = '';
-    if (nodes[i].tagName === 'TD') {
-      cellText = (nodes[i].innerText || '').toString().substring(0, 80).replace(/\|/g,' ').replace(/\r?\n/g,' ');
-      var header = findHeaderForCell(r);
-      if (header && header.text) {
-        name = header.text;
+    var tableId = '';
+    if (tagName === 'td') {
+      cellText = (el.innerText || '').toString().trim().substring(0, 80).replace(/\|/g,' ').replace(/\r?\n/g,' ');
+      var hdr = findHeaderForCell(r);
+      name = (hdr && hdr.text) ? hdr.text : '[col]';
+      var tbl = el.closest('table');
+      if (tbl) {
+        tableId = (tbl.id || tbl.getAttribute('aria-label') || tbl.getAttribute('data-id') || tbl.className || 'table')
+                    .toString().trim().substring(0, 40).replace(/\|/g,' ');
+      } else {
+        tableId = 'table';
       }
     }
 
-    var tagName = nodes[i].tagName.toLowerCase();
-    if (tagName === 'div' || tagName === 'span') {
-      var cls = (nodes[i].className || '').toString();
-      if (cls.indexOf('primary-btn') !== -1 || cls.indexOf('secondary-btn') !== -1 || cls.indexOf('copy-btn') !== -1) {
-        tagName = 'button';
-      }
-    }
-
-    out.push({ 
-      tag: tagName, 
-      name: name.replace(/\|/g,' ').replace(/\r?\n/g,' '), 
-      left: Math.round(r.left), 
-      top: Math.round(r.top), 
-      width: Math.round(r.width), 
+    out.push({
+      tag: tagName,
+      name: name.replace(/\|/g,' ').replace(/\r?\n/g,' '),
+      left: Math.round(r.left),
+      top: Math.round(r.top),
+      width: Math.round(r.width),
       height: Math.round(r.height),
       visible: (isVisible || isFixedOrSticky),
-      text: cellText  
+      text: cellText,
+      value: fieldValue,
+      tableId: tableId
     });
   }
   return JSON.stringify(out);
@@ -201,7 +199,7 @@ namespace Indext.Stealth.Launcher
             return (null, null);
         }
 
-    
+
         public static async Task<(int ScrollX, int ScrollY, string? FocusedInput)> GetScrollAndFocusAsync(int cdpPort, CancellationToken cancellationToken = default)
         {
             if (cdpPort <= 0) return (0, 0, null);
@@ -228,7 +226,7 @@ namespace Indext.Stealth.Launcher
   var sx = window.scrollX || document.documentElement.scrollLeft || 0;
   var sy = window.scrollY || document.documentElement.scrollTop || 0;
   var maxScrollY = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-  var canScrollDown = (maxScrollY > 0) && (sy < maxScrollY - 5);  // -5px tolerance пїЅпїЅпїЅ floating point
+  var canScrollDown = (maxScrollY > 0) && (sy < maxScrollY - 5);
 
   var el = document.activeElement;
   var focusInfo = '';
@@ -359,7 +357,7 @@ namespace Indext.Stealth.Launcher
             catch { return false; }
         }
 
-        
+
         public static async Task<bool> WaitForLoadAsync(int cdpPort, int timeoutMs = 30000, int settleMs = 600, CancellationToken cancellationToken = default)
         {
             if (cdpPort <= 0) return false;
@@ -524,8 +522,6 @@ namespace Indext.Stealth.Launcher
                     if (string.IsNullOrEmpty(valueStr)) return null;
                     var items = JsonSerializer.Deserialize<List<DomItem>>(valueStr, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                     if (items == null || items.Count == 0) return null;
-
-                    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.
                     var tableRows = items.Where(it => it.Tag == "td")
                                          .GroupBy(it => it.Top, (y, group) => new
                                          {
@@ -551,7 +547,7 @@ namespace Indext.Stealth.Launcher
                         {
                             bool keep =
                                 lastNonEmptyIndex < 0
-                                    ? i == 0 // пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+                                    ? i == 0
                                     : (i <= lastNonEmptyIndex || i == lastNonEmptyIndex + 1);
 
                             if (!keep)
@@ -565,34 +561,123 @@ namespace Indext.Stealth.Launcher
 
                     var sb = new StringBuilder();
                     sb.AppendLine("--- DOM ---");
+
+                    var tdByTable = items
+                        .Where(x => x.Tag == "td")
+                        .GroupBy(x => x.TableId)
+                        .ToDictionary(g => g.Key, g =>
+                        {
+                            var rows = new List<List<DomItem>>();
+                            foreach (var cell in g.OrderBy(c => c.Top).ThenBy(c => c.Left))
+                            {
+                                var row = rows.LastOrDefault(r => Math.Abs(r[0].Top - cell.Top) <= 4);
+                                if (row == null) { row = new List<DomItem>(); rows.Add(row); }
+                                row.Add(cell);
+                            }
+                            return rows;
+                        });
+
+                    var tableColHeaders = tdByTable.ToDictionary(
+                        kv => kv.Key,
+                        kv => kv.Value.Count > 0 ? string.Join("|", kv.Value[0].Select(c => c.Name)) : "");
+
+                    var tableLastFilledRow = tdByTable.ToDictionary(kv => kv.Key, kv =>
+                    {
+                        int last = -1;
+                        for (int ri = 0; ri < kv.Value.Count; ri++)
+                            if (kv.Value[ri].Any(c => !string.IsNullOrWhiteSpace(c.Text))) last = ri;
+                        return last;
+                    });
+
+                    var skippedTd = new HashSet<DomItem>();
+                    var skippedRowCounts = new Dictionary<string, int>();
+                    foreach (var kv in tdByTable)
+                    {
+                        int showUpTo = tableLastFilledRow[kv.Key] + 1;
+                        int skipped = 0;
+                        for (int ri = 0; ri < kv.Value.Count; ri++)
+                        {
+                            if (ri > showUpTo)
+                            {
+                                skipped++;
+                                foreach (var c in kv.Value[ri]) skippedTd.Add(c);
+                            }
+                        }
+                        if (skipped > 0) skippedRowCounts[kv.Key] = skipped;
+                    }
+
+                    string? openTableId = null;
+                    int tRow = 0, tCol = 0, tLastTop = -1;
+
                     foreach (var it in items)
                     {
-                        // if (hiddenTableCells.Contains(it))
-                        //     continue;
-
                         int cx = (int)Math.Round(contentLeft / scale + it.Left + it.Width / 2.0);
                         int cy = (int)Math.Round(contentTop / scale + it.Top + it.Height / 2.0);
                         if (cx < 0 || cy < 0) continue;
 
                         string name = string.IsNullOrEmpty(it.Name) ? "[Unnamed]" : it.Name;
+                        string vis = it.Visible ? "v:1" : "v:0";
+
+                        if (it.Tag == "td")
+                        {
+                            if (skippedTd.Contains(it)) continue;
+
+                            if (openTableId != it.TableId)
+                            {
+                                if (openTableId != null)
+                                {
+                                    if (skippedRowCounts.TryGetValue(openTableId, out int sc))
+                                        sb.AppendLine($"... [{sc} empty rows hidden] ...");
+                                    sb.AppendLine("=== END TABLE ===");
+                                }
+                                openTableId = it.TableId;
+                                tRow = 0; tCol = 0; tLastTop = -1;
+                                string colHdr = tableColHeaders.TryGetValue(it.TableId, out var h) ? h : "...";
+                                string tblLabel = !string.IsNullOrWhiteSpace(it.TableId) && it.TableId != "table"
+                                    ? $" {it.TableId}" : "";
+                                sb.AppendLine($"=== TABLE{tblLabel} [{colHdr}] ===");
+                            }
+
+                            if (it.Top != tLastTop) { tRow++; tCol = 1; tLastTop = it.Top; }
+                            else { tCol++; }
+
+                            string cellVal = !string.IsNullOrWhiteSpace(it.Text) ? $"|v:{it.Text}" : "";
+                            sb.AppendLine($"c{tCol},r{tRow}:{name}|{cx},{cy}|{it.Width}x{it.Height}|{vis}{cellVal}");
+                            continue;
+                        }
+
+                        if (openTableId != null)
+                        {
+                            if (skippedRowCounts.TryGetValue(openTableId, out int sc))
+                                sb.AppendLine($"... [{sc} empty rows hidden] ...");
+                            sb.AppendLine("=== END TABLE ===");
+                            openTableId = null;
+                            tRow = 0; tCol = 0; tLastTop = -1;
+                        }
 
                         string prefix = it.Tag switch
                         {
                             "input" => "i",
                             "textarea" => "ta",
+                            "select" => "sel",
                             "button" => "b",
-                            "td" => "c",
                             _ => it.Tag
                         };
-                        string vis = it.Visible ? "v:1" : "v:0";
 
-                        sb.AppendLine($"{prefix}:{name}|{cx},{cy}|{it.Width}x{it.Height}|{vis}");
+                        bool isInputLike = it.Tag is "input" or "textarea" or "select";
+                        if (isInputLike && !string.IsNullOrEmpty(it.Value))
+                            sb.AppendLine($"{prefix}:{name}|value:{it.Value}|{cx},{cy}|{it.Width}x{it.Height}|{vis}");
+                        else
+                            sb.AppendLine($"{prefix}:{name}|{cx},{cy}|{it.Width}x{it.Height}|{vis}");
                     }
 
-                    if (hiddenRowsCount > 0)
-                    {
-                        sb.AppendLine($"c:... [{hiddenRowsCount} more empty rows hidden] ....|0,0|0x0|v:1");
-                    }
+                  
+                        if (openTableId != null)
+                        {
+                            if (skippedRowCounts.TryGetValue(openTableId, out int sc2))
+                                sb.AppendLine($"... [{sc2} empty rows hidden] ...");
+                            sb.AppendLine("=== END TABLE ===");
+                        }
 
                     return sb.ToString();
                 }
@@ -614,6 +699,8 @@ namespace Indext.Stealth.Launcher
             public int Height { get; set; }
             public bool Visible { get; set; }
             public string Text { get; set; } = "";
+            public string Value { get; set; } = "";
+            public string TableId { get; set; } = "";
         }
     }
 }

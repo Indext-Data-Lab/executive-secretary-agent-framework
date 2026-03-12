@@ -270,59 +270,156 @@ public static class StartupWizard
                 }
             }
 
-            // Retry reading public URL from ngrok API
-            string? url = null;
-            for (int attempt = 0; attempt < 5; attempt++)
-            {
-                await Task.Delay(1500 * (attempt + 1), cancellationToken);
-
-                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
-                try
-                {
-                    var json = await http.GetStringAsync(NgrokApiLocal, cancellationToken);
-                    using var doc = JsonDocument.Parse(json);
-                    if (doc.RootElement.TryGetProperty("tunnels", out var tunnels) && tunnels.GetArrayLength() > 0)
-                    {
-                        var first = tunnels[0];
-                        if (first.TryGetProperty("public_url", out var u))
-                        {
-                            url = u.GetString();
-                            break;
-                        }
-                    }
-                }
-                catch
-                {
-                    // ignore and retry
-                }
-            }
-
+            string? url = await TryGetNgrokUrlAsync(cancellationToken);
             if (!string.IsNullOrEmpty(url))
-            {
-                if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-                    url = "https://" + url;
-                return url;
-            }
+                return NormalizeUrl(url);
 
             WriteError("      Failed to get URL from ngrok API (127.0.0.1:4040).");
 
-            // Ask for token once and try to save it
-            if (AskAndSaveNgrokToken())
+            // Retry loop with token
+            while (true)
             {
-                WriteInfo("      Token saved. Please restart the launcher and choose \"Start ngrok\" again.");
-            }
+                bool tokenSaved = await AskAndSaveNgrokTokenAsync();
+                if (!tokenSaved)
+                    return null;
 
-            return null;
+                // Kill existing ngrok and restart with new token
+                WriteInfo("      Restarting ngrok with new authtoken...");
+                KillNgrok();
+                await Task.Delay(1000, cancellationToken);
+
+                if (!TryStartNgrokProcess(port))
+                {
+                    string? localPath = FindNgrokExe();
+                    if (!string.IsNullOrEmpty(localPath))
+                        TryStartNgrokProcess(port, localPath);
+                }
+
+                url = await TryGetNgrokUrlAsync(cancellationToken);
+                if (!string.IsNullOrEmpty(url))
+                {
+                    WriteSuccess("      ✓ Ngrok started successfully after token save.");
+                    return NormalizeUrl(url);
+                }
+
+                WriteError("      ✗ Still failed to get URL. Token might be incorrect.");
+                WriteInfo("      Try again? (y/n): ");
+                string? retry = Console.ReadLine()?.Trim().ToLowerInvariant();
+                if (retry != "y" && retry != "yes")
+                    return null;
+            }
         }
         catch (Exception ex)
         {
             WriteError("      ✗ ngrok error: " + ex.Message);
-            if (ex.Message.Contains("authtoken", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("auth", StringComparison.OrdinalIgnoreCase))
-                AskAndSaveNgrokToken();
             return null;
         }
     }
 
+    private static async Task<string?> TryGetNgrokUrlAsync(CancellationToken cancellationToken)
+    {
+        const int maxAttempts = 10;
+        Console.Write("      Waiting for ngrok");
+
+        for (int attempt = 0; attempt < maxAttempts; attempt++)
+        {
+            int delayMs = 800 + attempt * 200; 
+            await Task.Delay(delayMs, cancellationToken);
+            Console.Write(".");
+
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+            try
+            {
+                var json = await http.GetStringAsync(NgrokApiLocal, cancellationToken);
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("tunnels", out var tunnels) && tunnels.GetArrayLength() > 0)
+                {
+                    var first = tunnels[0];
+                    if (first.TryGetProperty("public_url", out var u))
+                    {
+                        Console.WriteLine(" done");
+                        return u.GetString();
+                    }
+                }
+            }
+            catch { }
+        }
+
+        Console.WriteLine(" failed");
+        return null;
+    }
+
+    private static void KillNgrok()
+    {
+        try
+        {
+            foreach (var p in Process.GetProcessesByName("ngrok"))
+            {
+                try { p.Kill(); p.WaitForExit(3000); } catch { }
+            }
+        }
+        catch { }
+    }
+
+    private static string NormalizeUrl(string url)
+    {
+        if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+            !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            return "https://" + url;
+        return url;
+    }
+
+        private static async Task<bool> AskAndSaveNgrokTokenAsync()
+        {
+            WriteInfo("      Enter ngrok authtoken (get it at https://dashboard.ngrok.com/get-started/your-authtoken)");
+            WriteInfo("      Press Enter to cancel.");
+            Console.Write("      authtoken: ");
+            string? token = Console.ReadLine()?.Trim();
+            if (string.IsNullOrEmpty(token)) return false;
+
+            try
+            {
+                string ngrokPath = FindNgrokExe() ?? "ngrok";
+
+                using var auth = new Process();
+                auth.StartInfo.FileName = ngrokPath;
+                auth.StartInfo.ArgumentList.Add("config");
+                auth.StartInfo.ArgumentList.Add("add-authtoken");
+                auth.StartInfo.ArgumentList.Add(token);
+                auth.StartInfo.UseShellExecute = false;
+                auth.StartInfo.CreateNoWindow = true;
+                auth.StartInfo.RedirectStandardOutput = true;
+                auth.StartInfo.RedirectStandardError = true;
+
+                auth.Start();
+
+                var stdoutTask = auth.StandardOutput.ReadToEndAsync();
+                var stderrTask = auth.StandardError.ReadToEndAsync();
+
+                await Task.WhenAll(stdoutTask, stderrTask);
+                await auth.WaitForExitAsync();
+
+                string stdout = stdoutTask.Result;
+                string stderr = stderrTask.Result;
+                string output = (stdout + " " + stderr).Trim();
+
+                WriteInfo("      ngrok output: " + output);
+
+                if (auth.ExitCode == 0)
+                {
+                    WriteSuccess("      ✓ Token saved.");
+                    return true;
+                }
+
+                WriteError($"      ✗ Failed to save authtoken (exit code {auth.ExitCode}): {stderr}");
+                return false;
+            }
+            catch (Exception ex)
+            {
+                WriteError("      ✗ Error while saving authtoken: " + ex.Message);
+                return false;
+            }
+        }
     private static bool AskAndSaveNgrokToken()
     {
         WriteInfo("      If ngrok is not authenticated, enter API token (or press Enter to skip): ");

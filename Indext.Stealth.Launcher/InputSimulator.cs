@@ -49,6 +49,21 @@ namespace Indext.Stealth.Launcher
             }
         }
 
+        public void ClearAt(int x, int y)
+        {
+            ClickAt(x, y);
+            Thread.Sleep(_rnd.Next(80, 160));
+            try
+            {
+                SendKeys.SendWait("^a");
+                Thread.Sleep(_rnd.Next(40, 100));
+                SendKeys.SendWait("{BACKSPACE}");
+            }
+            catch
+            {
+            }
+        }
+
         public void PressKey(string key)
         {
             try

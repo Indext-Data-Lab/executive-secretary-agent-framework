@@ -185,22 +185,22 @@ namespace Indext.Stealth.Launcher
                 if (path.EndsWith("/help"))
                 {
                     var help = new StringBuilder();
-                    help.AppendLine("Indext Stealth Launcher — доступные команды (GET)");
+                    help.AppendLine("Indext Stealth Launcher — available commands (GET)");
                     help.AppendLine();
                     help.AppendLine(
-                        "  /list           — элементы UI окна Edge (кнопки, поля, ссылки) + размер экрана; с CDP — URL и вкладка, DOM активной вкладки");
-                    help.AppendLine("  /screenshot     — скриншот (PNG)");
+                        "  /list           — UI elements of the Edge window (buttons, inputs, links) + screen size; with CDP — URL and tab, DOM of the active tab");
+                    help.AppendLine("  /screenshot     — screenshot (PNG)");
                     help.AppendLine(
-                        "  /wait-for-load  — ожидание загрузки страницы. Параметры: timeout (мс), settle (мс)");
+                        "  /wait-for-load  — wait for page load. Parameters: timeout (ms), settle (ms)");
                     help.AppendLine(
-                        "  /search-url     — переход по URL или поиск. Параметры: url= или q= (поиск в Google). Требуется CDP");
+                        "  /search-url     — navigate to URL or search. Parameters: url= or q= (Google search). Requires CDP");
                     help.AppendLine(
-                        "  /status         — статус сервера (JSON: running, uptime_seconds, msedge_running, cdp_working, cdp_port)");
-                    help.AppendLine("  /help           — этот список команд");
-                    help.AppendLine("  /shutdown       — корректное завершение сервера");
+                        "  /status         — server status (JSON: running, uptime_seconds, msedge_running, cdp_working, cdp_port)");
+                    help.AppendLine("  /help           — this list of commands");
+                    help.AppendLine("  /shutdown       — graceful shutdown");
                     help.AppendLine();
                     help.AppendLine(
-                        "Действия (query): ?x=100&y=200 — клик; ?action=type&text=Hello — ввод; ?action=key&text=ENTER — клавиша; ?action=scroll&amount=-120 — скролл");
+                        "Actions (query): ?x=100&y=200 — click; ?action=type&text=Hello — type; ?action=key&text=ENTER — key; ?action=scroll&amount=-120 — scroll");
                     await SendTextResponse(response, help.ToString());
                     return;
                 }
@@ -246,64 +246,117 @@ namespace Indext.Stealth.Launcher
                     {
                     }
 
-                    // Если есть DOM через CDP, UIA-элементы Edge (кнопки вкладок, назад/вперёд, адресная строка и т.п.)
-                    // только засоряют список. В этом случае оставляем только DOM.
                     if (!string.IsNullOrEmpty(domBlock))
                         uiaBlock = "";
 
-                    var (mergedLines, screenSizeLine) = MergeElementLists(domBlock, uiaBlock);
-                    var list = new StringBuilder();
-                    list.AppendLine("--- DOM ---");
-                    foreach (var line in mergedLines)
-                        list.AppendLine(line);
-                    list.AppendLine("CURRENT_URL_ADDRESS: " + (url ?? ""));
-                    list.AppendLine("CURRENT_TAB: " + (title ?? ""));
-                    if (_config.CdpPort > 0)
+                    if (!string.IsNullOrEmpty(domBlock) && string.IsNullOrEmpty(uiaBlock))
                     {
-                        try
+                        var list = new StringBuilder();
+                        list.Append(domBlock.TrimEnd('\r', '\n'));
+                        list.AppendLine();
+                        list.AppendLine("CURRENT_URL_ADDRESS: " + (url ?? ""));
+                        list.AppendLine("CURRENT_TAB: " + (title ?? ""));
+                        if (_config.CdpPort > 0)
                         {
-                            var (scrollX, scrollY, rawInfo) =
-                                await DomAnalyzer.GetScrollAndFocusAsync(_config.CdpPort);
-
-                            list.AppendLine("SCROLL_X: " + scrollX);
-                            list.AppendLine("SCROLL_Y: " + scrollY);
-
-                            if (!string.IsNullOrEmpty(rawInfo))
+                            try
                             {
-                                var parts = rawInfo.Split('|');
-                                var dict = new Dictionary<string, string>();
+                                var (scrollX, scrollY, rawInfo) =
+                                    await DomAnalyzer.GetScrollAndFocusAsync(_config.CdpPort);
 
-                                foreach (var part in parts)
+                                list.AppendLine("SCROLL_X: " + scrollX);
+                                list.AppendLine("SCROLL_Y: " + scrollY);
+
+                                if (!string.IsNullOrEmpty(rawInfo))
                                 {
-                                    var kv = part.Split(new[] { ':' }, 2);
-                                    if (kv.Length == 2) dict[kv[0]] = kv[1];
+                                    var parts = rawInfo.Split('|');
+                                    var dict = new Dictionary<string, string>();
+
+                                    foreach (var part in parts)
+                                    {
+                                        var kv = part.Split(new[] { ':' }, 2);
+                                        if (kv.Length == 2) dict[kv[0]] = kv[1];
+                                    }
+
+                                        if (dict.TryGetValue("canScrollDown", out var canStr))
+                                        {
+                                            bool can = bool.TryParse(canStr, out bool val) ? val : false;
+                                            list.AppendLine("CAN_SCROLL_DOWN: " + can.ToString().ToLower());
+                                            list.AppendLine("SCROLLED_MAX: " +
+                                                            (!can).ToString().ToLower());
+                                        }
+
+                                    if (dict.TryGetValue("focused", out var focused))
+                                        list.AppendLine("FOCUSED_INPUT: " + (focused ?? "(none)"));
+
+                                    if (dict.TryGetValue("focusedValue", out var value) && !string.IsNullOrEmpty(value))
+                                        list.AppendLine("FOCUSED_VALUE: " + value);
                                 }
-
-                                if (dict.TryGetValue("canScrollDown", out var canStr))
-                                {
-                                    bool can = bool.TryParse(canStr, out bool val) ? val : false;
-                                    list.AppendLine("CAN_SCROLL_DOWN: " + can.ToString().ToLower());
-                                    list.AppendLine("SCROLLED_MAX: " +
-                                                    (!can).ToString().ToLower()); // если !can → на пределе
-                                }
-
-                                if (dict.TryGetValue("focused", out var focused))
-                                    list.AppendLine("FOCUSED_INPUT: " + (focused ?? "(none)"));
-
-                                if (dict.TryGetValue("focusedValue", out var value) && !string.IsNullOrEmpty(value))
-                                    list.AppendLine("FOCUSED_VALUE: " + value);
+                            }
+                            catch (Exception)
+                            {
                             }
                         }
-                        catch (Exception)
-                        {
-                        }
-                    }
 
-                    list.AppendLine();
-                    if (!string.IsNullOrEmpty(screenSizeLine))
-                        list.AppendLine(screenSizeLine);
-                    list.AppendLine("LEGEND: i=input, ta=textarea, b=button, c=cell, v:1=visible, v:0=hidden");
-                    await SendTextResponse(response, list.ToString());
+                        list.AppendLine();
+                        list.AppendLine("LEGEND: i=input, ta=textarea, b=button, c=cell, v:1=visible, v:0=hidden");
+                        await SendTextResponse(response, list.ToString());
+                    }
+                    else
+                    {
+                        var (mergedLines, screenSizeLine) = MergeElementLists(domBlock, uiaBlock);
+                        var list = new StringBuilder();
+                        list.AppendLine("--- DOM ---");
+                        foreach (var line in mergedLines)
+                            list.AppendLine(line);
+                        list.AppendLine("CURRENT_URL_ADDRESS: " + (url ?? ""));
+                        list.AppendLine("CURRENT_TAB: " + (title ?? ""));
+                        if (_config.CdpPort > 0)
+                        {
+                            try
+                            {
+                                var (scrollX, scrollY, rawInfo) =
+                                    await DomAnalyzer.GetScrollAndFocusAsync(_config.CdpPort);
+
+                                list.AppendLine("SCROLL_X: " + scrollX);
+                                list.AppendLine("SCROLL_Y: " + scrollY);
+
+                                if (!string.IsNullOrEmpty(rawInfo))
+                                {
+                                    var parts = rawInfo.Split('|');
+                                    var dict = new Dictionary<string, string>();
+
+                                    foreach (var part in parts)
+                                    {
+                                        var kv = part.Split(new[] { ':' }, 2);
+                                        if (kv.Length == 2) dict[kv[0]] = kv[1];
+                                    }
+
+                                    if (dict.TryGetValue("canScrollDown", out var canStr))
+                                    {
+                                        bool can = bool.TryParse(canStr, out bool val) ? val : false;
+                                        list.AppendLine("CAN_SCROLL_DOWN: " + can.ToString().ToLower());
+                                        list.AppendLine("SCROLLED_MAX: " +
+                                                        (!can).ToString().ToLower());
+                                    }
+
+                                    if (dict.TryGetValue("focused", out var focused))
+                                        list.AppendLine("FOCUSED_INPUT: " + (focused ?? "(none)"));
+
+                                    if (dict.TryGetValue("focusedValue", out var value) && !string.IsNullOrEmpty(value))
+                                        list.AppendLine("FOCUSED_VALUE: " + value);
+                                }
+                            }
+                            catch (Exception)
+                            {
+                            }
+                        }
+
+                        list.AppendLine();
+                        if (!string.IsNullOrEmpty(screenSizeLine))
+                            list.AppendLine(screenSizeLine);
+                        list.AppendLine("LEGEND: i=input, ta=textarea, b=button, c=cell, v:1=visible, v:0=hidden");
+                        await SendTextResponse(response, list.ToString());
+                    }
                 }
                 else if (path.EndsWith("/search-url"))
                 {
@@ -433,7 +486,11 @@ namespace Indext.Stealth.Launcher
                     finalX = (int)Math.Round(finalX * scale);
                     finalY = (int)Math.Round(finalY * scale);
 
-                    if (action == "type" && !string.IsNullOrEmpty(text))
+                    if (action == "clear")
+                    {
+                        _actor.ClearAt(finalX, finalY);
+                    }
+                    else if (action == "type" && !string.IsNullOrEmpty(text))
                     {
                         _actor.ClickAt(finalX, finalY);
                         await Task.Delay(500);
@@ -552,8 +609,6 @@ namespace Indext.Stealth.Launcher
                 {
                     if (!TryParseElementLine(m, out int mx, out int my, out bool mIsDom, out _)) return false;
                     int dx = e.cx - mx, dy = e.cy - my;
-                    // Дедуп только между DOM и UIA, но не между двумя DOM-элементами,
-                    // чтобы поля формы рядом (например vendor-no / vendor-name) не съедались.
                     if (e.isDom == mIsDom) return false;
                     return dx * dx + dy * dy <= DedupeRadiusPx * DedupeRadiusPx;
                 });
@@ -577,13 +632,25 @@ namespace Indext.Stealth.Launcher
             cy = 0;
             isDom = false;
             hasInfo = false;
+
             var parts = line.Split('|');
             if (parts.Length < 3) return false;
+
             var typeName = parts[0].Split(new[] { ':' }, 2);
             if (typeName.Length != 2) return false;
-            var coords = parts[1].Split(',');
+
+            int coordIndex = 1;
+            if (parts[1].StartsWith("value:", StringComparison.OrdinalIgnoreCase))
+            {
+                coordIndex = 2;
+            }
+
+            if (parts.Length <= coordIndex) return false;
+
+            var coords = parts[coordIndex].Split(',');
             if (coords.Length != 2 || !int.TryParse(coords[0], out cx) || !int.TryParse(coords[1], out cy))
                 return false;
+
             string type = typeName[0], name = typeName[1];
             isDom = type.Length > 0 && char.IsLower(type[0]);
             hasInfo = name != "[Unnamed]" && !string.IsNullOrWhiteSpace(name);

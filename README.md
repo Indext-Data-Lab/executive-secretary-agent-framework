@@ -136,6 +136,7 @@ Base URL: `http://localhost:5000` (or your cloudflared/ngrok URL). All GET.
 | `/?action=type&text=Hello` | Type text. Optional: `&x=300&y=400` to click there first, then type. |
 | `/?action=key&text=ENTER` | Press key (e.g. `ENTER`, `TAB`). |
 | `/?action=scroll&amount=-120` | Scroll wheel: positive = up, negative = down. |
+| `/?action=clear&x=208&y=235` | Click at (x, y), then `Ctrl+A` + `Backspace` to clear an input field. |
 
 Full URL examples:
 
