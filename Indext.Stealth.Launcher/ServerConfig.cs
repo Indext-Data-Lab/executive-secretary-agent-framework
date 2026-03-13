@@ -29,7 +29,7 @@ namespace Indext.Stealth.Launcher
             }
         }
         [JsonPropertyName("prefix")]
-        public string Prefix { get; set; } = "http://*:5000/";
+        public string Prefix { get; set; } = "http://*:5050/";
 
         [JsonPropertyName("screenshotsFolder")]
         public string ScreenshotsFolder { get; set; } = "Screenshots";
@@ -56,15 +56,15 @@ namespace Indext.Stealth.Launcher
         {
             get
             {
-                if (string.IsNullOrEmpty(Prefix)) return 5000;
+                if (string.IsNullOrEmpty(Prefix)) return 5050;
                 try
                 {
                     var uri = new Uri(Prefix);
-                    return uri.Port > 0 ? uri.Port : 5000;
+                    return uri.Port > 0 ? uri.Port : 5050;
                 }
                 catch
                 {
-                    return 5000;
+                    return 5050;
                 }
             }
         }

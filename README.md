@@ -116,7 +116,7 @@ After the wizard, the HTTP server starts. All prompts support colored output; er
 
 ## Endpoints
 
-Base URL: `http://localhost:5000` (or your cloudflared/ngrok URL). All GET.
+Base URL: `http://localhost:5050` (or your cloudflared/ngrok URL). All GET.
 
 | Path | Description |
 |------|-------------|
@@ -140,19 +140,19 @@ Base URL: `http://localhost:5000` (or your cloudflared/ngrok URL). All GET.
 
 Full URL examples:
 
-- `http://localhost:5000/list`
-- `http://localhost:5000/screenshot`
-- `http://localhost:5000/wait-for-load` — wait for page load (optional: `?timeout=15000&settle=800`)
-- `http://localhost:5000/search-url?url=https://example.com` — go to URL
-- `http://localhost:5000/search-url?url=lapudrug.ru` — go to site (https added automatically)
-- `http://localhost:5000/search-url?q=News` — open Google search
-- `http://localhost:5000/status` — JSON: `running`, `uptime_seconds`, `msedge_running`, `cdp_working`, `cdp_port`
-- `http://localhost:5000/help` — list all commands
-- `http://localhost:5000/?x=100&y=200`
-- `http://localhost:5000/?action=type&text=Hello`
-- `http://localhost:5000/?action=type&text=Hello&x=300&y=400`
-- `http://localhost:5000/?action=key&text=ENTER`
-- `http://localhost:5000/?action=scroll&amount=-120`
+- `http://localhost:5050/list`
+- `http://localhost:5050/screenshot`
+- `http://localhost:5050/wait-for-load` — wait for page load (optional: `?timeout=15000&settle=800`)
+- `http://localhost:5050/search-url?url=https://example.com` — go to URL
+- `http://localhost:5050/search-url?url=lapudrug.ru` — go to site (https added automatically)
+- `http://localhost:5050/search-url?q=News` — open Google search
+- `http://localhost:5050/status` — JSON: `running`, `uptime_seconds`, `msedge_running`, `cdp_working`, `cdp_port`
+- `http://localhost:5050/help` — list all commands
+- `http://localhost:5050/?x=100&y=200`
+- `http://localhost:5050/?action=type&text=Hello`
+- `http://localhost:5050/?action=type&text=Hello&x=300&y=400`
+- `http://localhost:5050/?action=key&text=ENTER`
+- `http://localhost:5050/?action=scroll&amount=-120`
 
 ---
 
@@ -162,7 +162,7 @@ Place **`config.json`** next to the exe (copy from repo if needed):
 
 ```json
 {
-  "prefix": "http://*:5000/",
+  "prefix": "http://*:5050/",
   "screenshotsFolder": "Screenshots",
   "mouseMoveSteps": 20,
   "minDelayAfterClickMs": 400,
@@ -184,7 +184,7 @@ Place **`config.json`** next to the exe (copy from repo if needed):
 ## n8n setup
 
 1. Start the launcher (`dotnet run` or exe).
-2. Start tunnel: `.\cloudflared-windows-amd64.exe tunnel --url http://localhost:5000 --protocol auto --loglevel debug`
+2. Start tunnel: `.\cloudflared-windows-amd64.exe tunnel --url http://localhost:5050 --protocol auto --loglevel debug`
 3. Import the workflow from **`n8n/`** into n8n.
 4. Open the **GLOBAL_CONFIG** node and set the JSON `url` to your cloudflared URL (screenshots below). All launcher requests will use this base URL.
 

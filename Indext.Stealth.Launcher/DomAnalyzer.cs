@@ -358,9 +358,12 @@ namespace Indext.Stealth.Launcher
         }
 
 
-        public static async Task<bool> WaitForLoadAsync(int cdpPort, int timeoutMs = 30000, int settleMs = 600, CancellationToken cancellationToken = default)
+        public static async Task<bool> WaitForLoadAsync(
+    int cdpPort, int timeoutMs = 30000, int settleMs = 600,
+    CancellationToken cancellationToken = default)
         {
             if (cdpPort <= 0) return false;
+
             string? wsUrl = null;
             try
             {
@@ -377,63 +380,149 @@ namespace Indext.Stealth.Launcher
                     }
                 }
             }
-            catch { return false; }
-            if (string.IsNullOrEmpty(wsUrl)) return false;
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[WaitForLoad] Failed to get wsUrl from CDP: {ex.Message}");
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(wsUrl))
+            {
+                Console.WriteLine("[WaitForLoad] No page WebSocket URL found in CDP /json");
+                return false;
+            }
 
             const int pollIntervalMs = 300;
             var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+
             try
             {
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 cts.CancelAfter(timeoutMs + 5000);
-                var ws = new ClientWebSocket();
-                await ws.ConnectAsync(new Uri(wsUrl), cts.Token);
-                try
-                {
-                    while (DateTime.UtcNow < deadline)
-                    {
-                        var request = new { id = 1, method = "Runtime.evaluate", @params = new { expression = "document.readyState", returnByValue = true } };
-                        var reqBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(request));
-                        await ws.SendAsync(new ArraySegment<byte>(reqBytes), WebSocketMessageType.Text, true, cts.Token);
 
+                using var ws = new ClientWebSocket();
+                await ws.ConnectAsync(new Uri(wsUrl), cts.Token);
+
+             
+                var enableMsg = new { id = 0, method = "Page.enable" };
+                var enableBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(enableMsg));
+                await ws.SendAsync(new ArraySegment<byte>(enableBytes), WebSocketMessageType.Text, true, cts.Token);
+
+                int msgId = 0;
+
+                while (DateTime.UtcNow < deadline)
+                {
+                    int currentId = ++msgId;
+
+                 
+                    var request = new
+                    {
+                        id = currentId,
+                        method = "Runtime.evaluate",
+                        @params = new { expression = "document.readyState", returnByValue = true }
+                    };
+                    var reqBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(request));
+                    await ws.SendAsync(new ArraySegment<byte>(reqBytes), WebSocketMessageType.Text, true, cts.Token);
+
+                 
+                    var readDeadline = DateTime.UtcNow.AddMilliseconds(pollIntervalMs + 500);
+                    bool gotComplete = false;
+
+                    while (DateTime.UtcNow < readDeadline)
+                    {
                         var fullResponse = new MemoryStream();
                         WebSocketReceiveResult result;
                         do
                         {
                             var buffer = new byte[4096];
                             result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
-                            if (result.MessageType == WebSocketMessageType.Close) break;
+                            if (result.MessageType == WebSocketMessageType.Close)
+                            {
+                                Console.WriteLine("[WaitForLoad] WebSocket closed by browser");
+                                return false;
+                            }
                             fullResponse.Write(buffer, 0, result.Count);
                         } while (!result.EndOfMessage);
 
-                        if (fullResponse.Length > 0)
+                        if (fullResponse.Length == 0) break;
+
+                        var responseJson = Encoding.UTF8.GetString(fullResponse.ToArray());
+
+                        JsonDocument respDoc;
+                        try
                         {
-                            var responseJson = Encoding.UTF8.GetString(fullResponse.ToArray());
-                            using var respDoc = JsonDocument.Parse(responseJson);
+                            respDoc = JsonDocument.Parse(responseJson);
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"[WaitForLoad] Failed to parse CDP message: {ex.Message}");
+                            break;
+                        }
+
+                        using (respDoc)
+                        {
                             var root = respDoc.RootElement;
+
+                           
+                            if (root.TryGetProperty("method", out var methodProp))
+                            {
+                                var method = methodProp.GetString();
+                                Console.WriteLine($"[WaitForLoad] CDP event: {method}");
+
+                                if (method == "Page.loadEventFired")
+                                {
+                                    Console.WriteLine("[WaitForLoad] Got Page.loadEventFired — page is loaded");
+                                    gotComplete = true;
+                                    break;
+                                }
+                               
+                                continue;
+                            }
+
+                     
+                            if (!root.TryGetProperty("id", out var idProp) || idProp.GetInt32() != currentId)
+                                continue;
+
                             if (root.TryGetProperty("result", out var resultProp) &&
                                 resultProp.TryGetProperty("result", out var inner) &&
                                 inner.TryGetProperty("value", out var valueProp))
                             {
                                 var state = valueProp.GetString();
+                                Console.WriteLine($"[WaitForLoad] readyState = {state}");
+
                                 if (string.Equals(state, "complete", StringComparison.OrdinalIgnoreCase))
                                 {
-                                    if (settleMs > 0)
-                                        await Task.Delay(settleMs, cancellationToken);
-                                    return true;
+                                    gotComplete = true;
                                 }
                             }
+                            break; 
                         }
-                        await Task.Delay(pollIntervalMs, cancellationToken);
                     }
-                    return false;
+
+                    if (gotComplete)
+                    {
+                        Console.WriteLine($"[WaitForLoad] Page ready, settling {settleMs}ms...");
+                        if (settleMs > 0)
+                            await Task.Delay(settleMs, cancellationToken);
+                        return true;
+                    }
+
+                    await Task.Delay(pollIntervalMs, cancellationToken);
                 }
-                finally
-                {
-                    try { await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None); } catch { }
-                }
+
+                Console.WriteLine($"[WaitForLoad] Timeout after {timeoutMs}ms");
+                return false;
             }
-            catch { return false; }
+            catch (OperationCanceledException)
+            {
+                Console.WriteLine("[WaitForLoad] Cancelled");
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[WaitForLoad] Unexpected error: {ex.Message}");
+                return false;
+            }
         }
 
         public static async Task<string?> GetDomElementListAsync(int cdpPort, CancellationToken cancellationToken = default)
