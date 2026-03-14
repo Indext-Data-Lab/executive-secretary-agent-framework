@@ -1,0 +1,700 @@
+<Window x:Class="Indext.Stealth.Launcher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Indext Stealth Launcher"
+        Height="620"
+        Width="820"
+        MinHeight="580"
+        FontFamily="Segoe UI"
+        WindowStartupLocation="CenterScreen"
+        Background="White">
+    <Window.Resources>
+
+        <!-- Blue filled -->
+        <Style x:Key="BlueBtn" TargetType="Button">
+            <Setter Property="Background" Value="#0078D7"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#006CC1"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#C8C8C8"/>
+                                <Setter Property="Foreground" Value="#888"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Orange (stop) -->
+        <Style x:Key="OrangeBtn" TargetType="Button" BasedOn="{StaticResource BlueBtn}">
+            <Setter Property="Background" Value="#E8710A"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C75E05"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Red (reset / danger) -->
+        <Style x:Key="RedBtn" TargetType="Button" BasedOn="{StaticResource BlueBtn}">
+            <Setter Property="Background" Value="#C62828"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#A31515"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Ghost / outline -->
+        <Style x:Key="GhostBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#0078D7"/>
+            <Setter Property="BorderBrush" Value="#0078D7"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EEF5FC"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#CCC"/>
+                                <Setter Property="Foreground" Value="#CCC"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Gear -->
+        <Style x:Key="GearBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#555"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F0F0F0"/>
+                                <Setter Property="Foreground" Value="#0078D7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Card choice -->
+        <Style x:Key="CardChoiceBtn" TargetType="Button">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#222"/>
+            <Setter Property="BorderBrush" Value="#CCC"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="96"/>
+            <Setter Property="Width" Value="220"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#0078D7"/>
+                                <Setter Property="Foreground" Value="#0078D7"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#F8F8F8"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#DDD"/>
+                                <Setter Property="Foreground" Value="#AAA"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CardChoiceBtnSelected" TargetType="Button" BasedOn="{StaticResource CardChoiceBtn}">
+            <Setter Property="BorderBrush" Value="#0078D7"/>
+            <Setter Property="Background" Value="#EEF5FC"/>
+            <Setter Property="Foreground" Value="#0078D7"/>
+        </Style>
+
+        <!-- Input box — text vertically centered -->
+        <Style x:Key="InputBox" TargetType="TextBox">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="#AAAAAA"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#222"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4" MinHeight="{TemplateBinding MinHeight}">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          VerticalAlignment="Center"
+                                          Margin="8,0"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#0078D7"/>
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#F5F5F5"/>
+                                <Setter Property="Foreground" Value="#999"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="InputLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#555"/>
+            <Setter Property="Margin" Value="0,12,0,4"/>
+        </Style>
+
+        <!-- Log list item -->
+        <Style x:Key="LogListBox" TargetType="ListBox">
+            <Setter Property="Background" Value="#1A1A1A"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#CCCCCC"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="8,2"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="BorderThickness" Value="0"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="#2A2A2A"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ═══ TOP BAR ═══ -->
+        <Border Grid.Row="0" Background="White"
+                BorderBrush="#E8E8E8" BorderThickness="0,0,0,1"
+                Padding="24,14,24,14">
+            <Grid>
+                <StackPanel>
+                    <TextBlock Text="Indext Stealth Agent"
+                               FontSize="18" FontWeight="Bold" Foreground="#111"/>
+                    <TextBlock x:Name="StepSubtitleText"
+                               FontSize="11" Foreground="#888" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <!-- Help button — always visible -->
+                    <Button Content="?"
+                            Style="{StaticResource GearBtn}"
+                            Width="34" Height="34"
+                            FontSize="16" FontWeight="SemiBold"
+                            ToolTip="Help / Instructions"
+                            Click="HelpButton_Click"/>
+                    <!-- Gear — only on dashboard -->
+                    <Button x:Name="GearButton" Content="⚙"
+                            Style="{StaticResource GearBtn}"
+                            Width="34" Height="34"
+                            Margin="4,0,0,0"
+                            Visibility="Collapsed"
+                            Click="GearButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ═══ CONTENT ═══ -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Grid Margin="28,20,28,20">
+
+                <!-- ─── STEP 1: Mode ─── -->
+                <StackPanel x:Name="Step1Intro" VerticalAlignment="Center">
+                    <TextBlock Text="How will you use n8n?"
+                               FontSize="16" FontWeight="SemiBold" Foreground="#111"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="Choose whether n8n runs on the same machine or in the cloud."
+                               FontSize="13" Foreground="#666" TextAlignment="Center"
+                               Margin="0,6,0,28"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button x:Name="LocalDockerButton" Style="{StaticResource CardChoiceBtn}"
+                                IsEnabled="False" Click="LocalDockerButton_Click">
+                            <StackPanel>
+                                <TextBlock Text="🖥️" FontSize="24" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Local / Docker" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Same machine" FontSize="11" Foreground="#666" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="RemoteCloudButton" Style="{StaticResource CardChoiceBtn}"
+                                IsEnabled="False" Margin="20,0,0,0" Click="RemoteCloudButton_Click">
+                            <StackPanel>
+                                <TextBlock Text="☁️" FontSize="24" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Remote / Cloud" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="n8n is elsewhere" FontSize="11" Foreground="#666" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock x:Name="Step1HintText" Text="Select one of the options above to continue."
+                               FontSize="12" Foreground="#AAA" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+                </StackPanel>
+
+                <!-- ─── STEP 1b: Docker n8n setup ─── -->
+                <StackPanel x:Name="Step1bDocker" Visibility="Collapsed">
+                    <TextBlock Text="Local n8n Setup (Docker)"
+                               FontSize="16" FontWeight="SemiBold" Foreground="#111" Margin="0,0,0,6"/>
+                    <TextBlock Text="The launcher will run n8n in a Docker container on this machine."
+                               FontSize="13" Foreground="#666" TextWrapping="Wrap" Margin="0,0,0,20"/>
+
+                    <TextBlock Text="Container name" Style="{StaticResource InputLabel}"/>
+                    <TextBox x:Name="DockerContainerNameBox" Style="{StaticResource InputBox}"
+                             Text="n8n" Height="34" Width="280" HorizontalAlignment="Left"/>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Content="▶  Auto-setup n8n (recommended)"
+                                Style="{StaticResource BlueBtn}"
+                                Width="260" Height="34"
+                                Click="DockerAutoSetup_Click"/>
+                        <Button Content="Show docker run command"
+                                Style="{StaticResource GhostBtn}"
+                                Width="200" Height="34"
+                                Margin="12,0,0,0"
+                                Click="DockerShowCmd_Click"/>
+                    </StackPanel>
+
+                    <Border x:Name="DockerCmdBorder" Visibility="Collapsed"
+                            Background="#F4F4F4" CornerRadius="6" Padding="12" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock x:Name="DockerCmdText" FontFamily="Consolas" FontSize="11"
+                                       Foreground="#222" TextWrapping="Wrap"/>
+                            <Button Content="📋 Copy"
+                                    Style="{StaticResource GhostBtn}"
+                                    Width="80" Height="28" Margin="0,8,0,0"
+                                    HorizontalAlignment="Left"
+                                    Click="CopyDockerCmd_Click"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="DockerStatusText" FontSize="12" Foreground="#555"
+                               Margin="0,12,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <!-- ─── STEP 2: Tunnel ─── -->
+                <StackPanel x:Name="Step2Tunnel" Visibility="Collapsed">
+                    <TextBlock Text="Remote Access Setup"
+                               FontSize="16" FontWeight="SemiBold" Foreground="#111"/>
+                    <TextBlock Text="Pick how to expose the local agent server to the internet so n8n can reach it."
+                               FontSize="13" Foreground="#666" Margin="0,6,0,20" TextWrapping="Wrap"/>
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="CloudflaredCardBtn" Style="{StaticResource CardChoiceBtnSelected}"
+                                Click="TunnelCard_Cloudflared">
+                            <StackPanel>
+                                <TextBlock Text="🌩️" FontSize="22" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Cloudflared" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Free · No account" FontSize="11" Foreground="#555" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NgrokCardBtn" Style="{StaticResource CardChoiceBtn}"
+                                Margin="20,0,0,0" Click="TunnelCard_Ngrok">
+                            <StackPanel>
+                                <TextBlock Text="🔗" FontSize="22" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Ngrok" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Requires authtoken" FontSize="11" Foreground="#555" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel x:Name="NgrokTokenPanel" Visibility="Collapsed" Margin="0,14,0,0">
+                        <TextBlock Text="Ngrok authtoken" Style="{StaticResource InputLabel}"/>
+                        <TextBox x:Name="NgrokTokenBox" Style="{StaticResource InputBox}" Height="34"/>
+                        <TextBlock FontSize="11" Foreground="#888" Margin="0,4,0,0">
+                            Get at <Hyperlink NavigateUri="https://dashboard.ngrok.com/get-started/your-authtoken"
+                                              RequestNavigate="Hyperlink_RequestNavigate">dashboard.ngrok.com</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+
+                    <TextBlock x:Name="TunnelConnectStatus" Foreground="#555" FontSize="12"
+                               Margin="0,14,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <!-- ─── STEP 3: Telegram ─── -->
+                <StackPanel x:Name="Step4Telegram" Visibility="Collapsed">
+                    <TextBlock Text="Connect Telegram Bot"
+                               FontSize="16" FontWeight="SemiBold" Foreground="#111"/>
+                    <TextBlock Text="Optional — connect your bot so the agent can send you results. You can skip."
+                               FontSize="13" Foreground="#666" Margin="0,6,0,16" TextWrapping="Wrap"/>
+
+                    <TextBlock Text="Bot Token (from @BotFather)" Style="{StaticResource InputLabel}"/>
+                    <TextBox x:Name="TelegramBotTokenBox" Style="{StaticResource InputBox}" Height="34"/>
+
+                    <TextBlock Text="Your Telegram username (without @)" Style="{StaticResource InputLabel}"/>
+                    <TextBox x:Name="TelegramUsernameBox" Style="{StaticResource InputBox}" Height="34"/>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="FindChatIdBtn" Content="Find Chat ID"
+                                Style="{StaticResource BlueBtn}" Width="140" Height="34"
+                                Click="FindChatId_Click"/>
+                        <TextBlock x:Name="TelegramValidatedBadge" Text="✔ Found"
+                                   Foreground="#2E7D32" FontSize="13" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TelegramStatusText" FontSize="12" Foreground="#555"
+                               Margin="0,8,0,0" TextWrapping="Wrap"/>
+
+                    <!-- OR divider -->
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Separator Grid.Column="0" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text=" OR " FontSize="11"
+                                   Foreground="#AAA" VerticalAlignment="Center" Margin="6,0"/>
+                        <Separator Grid.Column="2" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <TextBlock Text="Telegram Chat ID (paste directly if you know it)"
+                               Style="{StaticResource InputLabel}"/>
+                    <TextBox x:Name="TelegramChatIdBox" Style="{StaticResource InputBox}" Height="34"
+                             ToolTip="You can enter the chat ID manually instead of using Find Chat ID"
+                             LostFocus="TelegramChatIdBox_LostFocus"
+                             KeyDown="TelegramChatIdBox_KeyDown"/>
+                </StackPanel>
+
+                <!-- ─── STEP 4: Export ─── -->
+                <StackPanel x:Name="Step5Export" Visibility="Collapsed"
+                            VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="✅" FontSize="40" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Setup Complete"
+                               FontSize="18" FontWeight="Bold" Foreground="#111"
+                               HorizontalAlignment="Center" Margin="0,8,0,8"/>
+                    <TextBlock Text="Download the pre-configured n8n workflow. Tunnel URL and Telegram Chat ID are already wired in."
+                               FontSize="13" Foreground="#666"
+                               TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420" Margin="0,0,0,24"/>
+                    <Button Content="📥  Download Workflow for n8n"
+                            Style="{StaticResource BlueBtn}"
+                            Width="280" Height="38" HorizontalAlignment="Center"
+                            Click="ExportWorkflow_Click"/>
+                </StackPanel>
+
+                <!-- ─── DASHBOARD ─── -->
+                <Grid x:Name="DashboardSection" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Status + Start/Stop row -->
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="190"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Status cards -->
+                        <StackPanel Grid.Column="0">
+                            <!-- Edge row -->
+                            <Border x:Name="EdgeStatusBorder" CornerRadius="7" Padding="12,0"
+                                    Height="40" Margin="0,0,0,8" Background="#F5F5F5">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="EdgeStatusText"
+                                               FontSize="13" FontWeight="SemiBold"
+                                               VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1"
+                                            Content="Start Edge"
+                                            Style="{StaticResource GhostBtn}"
+                                            Height="26" VerticalAlignment="Center"
+                                            Click="StartEdge_Click"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Tunnel row -->
+                            <Border x:Name="TunnelStatusBorder" CornerRadius="7" Padding="12,0"
+                                    Height="40" Margin="0,0,0,8" Background="#F5F5F5">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="TunnelStatusText"
+                                               FontSize="13" FontWeight="SemiBold"
+                                               VerticalAlignment="Center"/>
+                                    <Button x:Name="TunnelActionBtn"
+                                            Grid.Column="1"
+                                            Content="Configure"
+                                            Style="{StaticResource GhostBtn}"
+                                            Height="26" Margin="8,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Click="TunnelActionBtn_Click"/>
+                                    <Button x:Name="TunnelCopyBtn"
+                                            Grid.Column="2"
+                                            Content="📋 Copy"
+                                            Style="{StaticResource GhostBtn}"
+                                            Height="26" Margin="6,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Visibility="Collapsed"
+                                            Click="TunnelCopyBtn_Click"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Server row -->
+                            <Border x:Name="ServerStatusBorder" CornerRadius="7" Padding="12,0"
+                                    Height="40" Margin="0,0,0,0" Background="#F5F5F5">
+                                <TextBlock x:Name="ServerStatusText"
+                                           FontSize="13" FontWeight="SemiBold"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Start/Stop column -->
+                        <StackPanel Grid.Column="1" HorizontalAlignment="Center"
+                                    VerticalAlignment="Center" Margin="16,0,0,0">
+                            <Button x:Name="StartStopBtn"
+                                    Content="▶  Start Agent"
+                                    Style="{StaticResource BlueBtn}"
+                                    Width="160" Height="48" FontSize="14"
+                                    Click="StartStopBtn_Click"/>
+                            <TextBlock x:Name="AgentRunningText"
+                                       Text="Stopped"
+                                       FontSize="11" Foreground="#888"
+                                       HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                            <TextBlock x:Name="UptimeText"
+                                       FontSize="11" Foreground="#0078D7"
+                                       HorizontalAlignment="Center" Margin="0,2,0,0"
+                                       Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Grid>
+
+                  
+
+                    <!-- Log list -->
+                    <Border Grid.Row="2" CornerRadius="6" Background="#1A1A1A" Height="160">
+                        <Grid>
+                            <ListBox x:Name="RequestLogList"
+                                     Style="{StaticResource LogListBox}"
+                                     Background="Transparent"/>
+                            <!-- Placeholder shown when log is empty -->
+                            <TextBlock x:Name="LogPlaceholder"
+                                       Text="Press ▶ Start Agent to launch the server…"
+                                       FontSize="11" Foreground="#555"
+                                       FontFamily="Consolas"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ─── SETTINGS PANEL ─── -->
+                <StackPanel x:Name="SettingsPanel" Visibility="Collapsed">
+                    <TextBlock Text="Settings"
+                               FontSize="16" FontWeight="SemiBold" Foreground="#111" Margin="0,0,0,10"/>
+
+                    <TextBlock Text="Anthropic API Key" Style="{StaticResource InputLabel}"/>
+                    <TextBox x:Name="SettingsAnthropicBox" Style="{StaticResource InputBox}" Height="34"/>
+                    <Button Content="Save &amp; Validate"
+                            Style="{StaticResource BlueBtn}"
+                            Width="160" Height="32"
+                            Margin="0,8,0,0" HorizontalAlignment="Left"
+                            Click="SettingsSaveAnthropic_Click"/>
+                    <TextBlock x:Name="SettingsAnthropicStatus" FontSize="12" Foreground="#555"
+                               Margin="0,6,0,0" Visibility="Collapsed"/>
+
+                    <Separator Margin="0,16,0,16"/>
+
+                    <TextBlock Text="Telegram Bot Token" Style="{StaticResource InputLabel}"/>
+                    <TextBox x:Name="SettingsTgTokenBox" Style="{StaticResource InputBox}" Height="34"/>
+
+                    <TextBlock Text="Your username (without @)" Style="{StaticResource InputLabel}"/>
+                    <TextBox x:Name="SettingsTgUsernameBox" Style="{StaticResource InputBox}" Height="34"/>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="Find Chat ID"
+                                Style="{StaticResource BlueBtn}"
+                                Width="140" Height="32"
+                                Click="SettingsSaveTelegram_Click"/>
+                    </StackPanel>
+                    <TextBlock x:Name="SettingsTgStatus" FontSize="12" Foreground="#555"
+                               Margin="0,6,0,0" Visibility="Collapsed"/>
+
+                    <TextBlock Text="Telegram Chat ID" Style="{StaticResource InputLabel}"/>
+                    <TextBox x:Name="SettingsTgChatIdBox" Style="{StaticResource InputBox}" Height="34"/>
+                    <Button Content="Save Chat ID"
+                            Style="{StaticResource GhostBtn}"
+                            Width="130" Height="30"
+                            Margin="0,6,0,0" HorizontalAlignment="Left"
+                            Click="SettingsSaveChatId_Click"/>
+
+                    <Separator Margin="0,16,0,16"/>
+
+                    <Button Content="📥  Export n8n Workflow"
+                            Style="{StaticResource BlueBtn}"
+                            Width="200" Height="34"
+                            HorizontalAlignment="Left"
+                            Click="ExportWorkflow_Click"/>
+
+                    <Separator Margin="0,16,0,16"/>
+
+                    <!-- DANGER ZONE -->
+                    <Border Background="#FFF5F5" CornerRadius="6" Padding="14,12" Margin="0,0,0,4">
+                        <StackPanel>
+                            <TextBlock Text="Danger Zone" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#C62828" Margin="0,0,0,8"/>
+                            <TextBlock Text="Reset all settings and return to the setup wizard."
+                                       FontSize="11" Foreground="#888" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                            <Button Content="⚠  Reset Config"
+                                    Style="{StaticResource RedBtn}"
+                                    Width="150" Height="32"
+                                    HorizontalAlignment="Left"
+                                    Click="ResetConfig_Click"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Content="← Back to Dashboard"
+                            Style="{StaticResource GhostBtn}"
+                            Width="180" Height="32"
+                            Margin="0,16,0,0" HorizontalAlignment="Left"
+                            Click="SettingsBack_Click"/>
+                </StackPanel>
+
+                <!-- ─── TUNNEL CONFIGURE PANEL ─── -->
+                <StackPanel x:Name="TunnelConfigPanel" Visibility="Collapsed">
+                    <TextBlock Text="Change Tunnel"
+                               FontSize="16" FontWeight="SemiBold" Foreground="#111" Margin="0,0,0,20"/>
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="TunnelCfgCloudflaredBtn" Style="{StaticResource CardChoiceBtnSelected}"
+                                Click="TunnelCfg_Cloudflared">
+                            <StackPanel>
+                                <TextBlock Text="🌩️" FontSize="22" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Cloudflared" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Free · No account" FontSize="11" Foreground="#555" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TunnelCfgNgrokBtn" Style="{StaticResource CardChoiceBtn}"
+                                Margin="20,0,0,0" Click="TunnelCfg_Ngrok">
+                            <StackPanel>
+                                <TextBlock Text="🔗" FontSize="22" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Ngrok" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Requires authtoken" FontSize="11" Foreground="#555" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel x:Name="TunnelCfgNgrokTokenPanel" Visibility="Collapsed" Margin="0,14,0,0">
+                        <TextBlock Text="Ngrok authtoken" Style="{StaticResource InputLabel}"/>
+                        <TextBox x:Name="TunnelCfgNgrokTokenBox" Style="{StaticResource InputBox}" Height="34"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <Button Content="Connect"
+                                Style="{StaticResource BlueBtn}"
+                                Width="120" Height="34"
+                                Click="TunnelCfgConnect_Click"/>
+                        <Button Content="← Back"
+                                Style="{StaticResource GhostBtn}"
+                                Width="100" Height="34" Margin="12,0,0,0"
+                                Click="TunnelCfgBack_Click"/>
+                    </StackPanel>
+
+                    <TextBlock x:Name="TunnelCfgStatus" FontSize="12" Foreground="#555"
+                               Margin="0,12,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+
+            </Grid>
+        </ScrollViewer>
+
+        <!-- ═══ NAV BUTTONS ═══ -->
+        <Border Grid.Row="2" BorderBrush="#E8E8E8" BorderThickness="0,1,0,0" Padding="24,12">
+            <Grid>
+                <Button x:Name="BackButton" Content="← Back"
+                        Style="{StaticResource GhostBtn}"
+                        Width="100" HorizontalAlignment="Left"
+                        IsEnabled="False" Visibility="Collapsed"
+                        Click="BackButton_Click"/>
+                <Button x:Name="NextButton" Content="Next →"
+                        Style="{StaticResource BlueBtn}"
+                        Width="130" Height="34" HorizontalAlignment="Right"
+                        IsEnabled="False"
+                        Click="NextButton_Click"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

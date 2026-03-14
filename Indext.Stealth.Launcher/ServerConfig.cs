@@ -28,6 +28,15 @@ namespace Indext.Stealth.Launcher
                 return new ServerConfig();
             }
         }
+
+        public void Save()
+        {
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string path = Path.Combine(baseDir, "config.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string json = JsonSerializer.Serialize(this, JsonOptions);
+            File.WriteAllText(path, json);
+        }
         [JsonPropertyName("prefix")]
         public string Prefix { get; set; } = "http://*:5050/";
 
@@ -47,7 +56,36 @@ namespace Indext.Stealth.Launcher
         public string AuthToken { get; set; } = "";
 
         [JsonPropertyName("cdpPort")]
-        public int CdpPort { get; set; } = 0;
+        public int CdpPort { get; set; } = 9222;
+
+        // --- WPF launcher specific configuration ---
+
+        [JsonPropertyName("n8nMode")]
+        public string N8nMode { get; set; } = ""; // "remote" | "local" | "" = first run
+
+        [JsonPropertyName("tunnelType")]
+        public string TunnelType { get; set; } = "cloudflared"; // "cloudflared" | "ngrok" | "none"
+
+        [JsonPropertyName("tunnelUrl")]
+        public string? TunnelUrl { get; set; }
+
+        [JsonPropertyName("ngrokToken")]
+        public string? NgrokToken { get; set; }
+
+        [JsonPropertyName("anthropicKey")]
+        public string? AnthropicKey { get; set; }
+
+        [JsonPropertyName("telegramBotToken")]
+        public string? TelegramBotToken { get; set; }
+
+        [JsonPropertyName("telegramUsername")]
+        public string? TelegramUsername { get; set; }
+
+        [JsonPropertyName("telegramChatId")]
+        public string? TelegramChatId { get; set; }
+
+        [JsonPropertyName("dockerContainerName")]
+        public string DockerContainerName { get; set; } = "n8n";
 
         /// <summary>
         /// Parsed listen port from Prefix (e.g. "http://*:5050/" -> 5050).

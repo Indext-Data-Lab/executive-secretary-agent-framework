@@ -8,7 +8,7 @@
 *.suo
 *.userosscache
 *.sln.docstates
-build.txt
+dist/
 # IDE / VS
 .vs/
 *.rsuser
@@ -24,7 +24,7 @@ Screenshots/
 
 # Cloudflared binary (large, download separately)
 cloudflared*.exe
-
+ngrok.exe
 # OS
 Thumbs.db
 .DS_Store

@@ -35,6 +35,8 @@ namespace Indext.Stealth.Launcher
         private readonly CancellationTokenSource _shutdownCts = new();
         private DateTime _startedAt = DateTime.UtcNow;
 
+        public event Action<string>? OnRequest;
+
         public CommandServer(InputSimulator actor, ServerConfig config)
         {
             _actor = actor;
@@ -141,6 +143,8 @@ namespace Indext.Stealth.Launcher
             HttpListenerRequest request = context.Request;
             HttpListenerResponse response = context.Response;
             string path = request.Url?.AbsolutePath?.ToLowerInvariant() ?? "/";
+
+            OnRequest?.Invoke($"{DateTime.Now:HH:mm:ss}  {request.HttpMethod,-6} {path}");
 
             if (!string.IsNullOrEmpty(_config.AuthToken) &&
                 request.Headers["X-Stealth-Token"] != _config.AuthToken)
