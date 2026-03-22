@@ -451,9 +451,10 @@
                 <!-- ─── DASHBOARD ─── -->
                 <Grid x:Name="DashboardSection" Visibility="Collapsed">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>  <!-- status + start/stop -->
+                        <RowDefinition Height="Auto"/>  <!-- prompt -->
+                        <RowDefinition Height="Auto"/>  <!-- log header -->
+                        <RowDefinition Height="*"/>     <!-- log list -->
                     </Grid.RowDefinitions>
 
                     <!-- Status + Start/Stop row -->
@@ -530,6 +531,7 @@
                                     Content="▶  Start Agent"
                                     Style="{StaticResource BlueBtn}"
                                     Width="160" Height="48" FontSize="14"
+                                    ToolTip="Ctrl + Shift + Q — stop agent from anywhere"
                                     Click="StartStopBtn_Click"/>
                             <TextBlock x:Name="AgentRunningText"
                                        Text="Stopped"
@@ -539,18 +541,86 @@
                                        FontSize="11" Foreground="#0078D7"
                                        HorizontalAlignment="Center" Margin="0,2,0,0"
                                        Visibility="Collapsed"/>
+                            <TextBlock Text="Ctrl+Shift+Q to stop"
+                                       FontSize="10" Foreground="#BBB"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Grid>
 
-                  
+                    <!-- ── My Prompt ── -->
+                    <Border Grid.Row="1" Margin="0,12,0,0">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,5">
+                                <TextBlock Text="My Prompt"
+                                           FontSize="12" FontWeight="SemiBold" Foreground="#555"
+                                           VerticalAlignment="Center"/>
+                                <Button x:Name="SavePromptBtn"
+                                        Content="Save"
+                                        HorizontalAlignment="Right"
+                                        Width="80" Height="26"
+                                        IsEnabled="False"
+                                        Click="SavePromptBtn_Click">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Background" Value="#C8C8C8"/>
+                                            <Setter Property="Foreground" Value="#888"/>
+                                            <Setter Property="BorderThickness" Value="0"/>
+                                            <Setter Property="FontSize" Value="12"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                            <Setter Property="Cursor" Value="Arrow"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                                                CornerRadius="4">
+                                                            <ContentPresenter HorizontalAlignment="Center"
+                                                                              VerticalAlignment="Center"
+                                                                              Margin="10,0"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsEnabled" Value="True">
+                                                                <Setter TargetName="Bd" Property="Background" Value="#0078D7"/>
+                                                                <Setter Property="Foreground" Value="White"/>
+                                                                <Setter Property="Cursor" Value="Hand"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="Bd" Property="Background" Value="#006CC1"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </Grid>
+                            <TextBox x:Name="PromptTextBox"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto"
+                                     Height="90"
+                                     FontSize="12"
+                                     Foreground="#222"
+                                     Background="White"
+                                     BorderBrush="#AAAAAA"
+                                     BorderThickness="1"
+                                     Padding="8,6"
+                                     VerticalContentAlignment="Top"
+                                     TextChanged="PromptTextBox_TextChanged"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Log header -->
+                    <TextBlock Grid.Row="2" Text="Request Log"
+                               FontSize="12" FontWeight="SemiBold" Foreground="#555"
+                               Margin="0,10,0,4"/>
 
                     <!-- Log list -->
-                    <Border Grid.Row="2" CornerRadius="6" Background="#1A1A1A" Height="160">
+                    <Border Grid.Row="3" CornerRadius="6" Background="#1A1A1A" Height="140">
                         <Grid>
                             <ListBox x:Name="RequestLogList"
                                      Style="{StaticResource LogListBox}"
                                      Background="Transparent"/>
-                            <!-- Placeholder shown when log is empty -->
                             <TextBlock x:Name="LogPlaceholder"
                                        Text="Press ▶ Start Agent to launch the server…"
                                        FontSize="11" Foreground="#555"
@@ -604,6 +674,49 @@
 
                     <Separator Margin="0,16,0,16"/>
 
+                    <!-- DOM selector tags -->
+                    <TextBlock Text="DOM Selector Tags (comma-separated CSS selectors)"
+                               Style="{StaticResource InputLabel}"/>
+                    <TextBox x:Name="SettingsDomSelectorBox"
+                             Style="{StaticResource InputBox}"
+                             AcceptsReturn="False"
+                             TextWrapping="Wrap"
+                             MinHeight="60"
+                             MaxHeight="120"
+                             VerticalScrollBarVisibility="Auto"
+                             Margin="0,0,0,6"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
+                        <Button Content="Save Selector"
+                                Style="{StaticResource GhostBtn}"
+                                Width="130" Height="30"
+                                Click="SettingsSaveDomSelector_Click"/>
+                        <Button Content="↺ Reset Default"
+                                Style="{StaticResource GhostBtn}"
+                                Width="130" Height="30"
+                                Margin="8,0,0,0"
+                                Click="SettingsResetDomSelector_Click"/>
+                    </StackPanel>
+                    <TextBlock x:Name="SettingsDomSelectorStatus" FontSize="11" Foreground="#555"
+                               Margin="0,4,0,0" Visibility="Collapsed"/>
+
+                    <TextBlock Text="Max elements in /list"
+                               Style="{StaticResource InputLabel}" Margin="0,12,0,4"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="SettingsDomMaxElementsBox"
+                                 Style="{StaticResource InputBox}"
+                                 Width="90" Height="34"/>
+                        <Button Content="Save"
+                                Style="{StaticResource GhostBtn}"
+                                Width="70" Height="34"
+                                Margin="8,0,0,0"
+                                Click="SettingsSaveMaxElements_Click"/>
+                        <TextBlock x:Name="SettingsMaxElementsStatus"
+                                   FontSize="11" VerticalAlignment="Center"
+                                   Margin="10,0,0,0" Visibility="Collapsed"/>
+                    </StackPanel>
+
+                    <Separator Margin="0,16,0,16"/>
+
                     <Button Content="📥  Export n8n Workflow"
                             Style="{StaticResource BlueBtn}"
                             Width="200" Height="34"
@@ -637,7 +750,26 @@
                 <!-- ─── TUNNEL CONFIGURE PANEL ─── -->
                 <StackPanel x:Name="TunnelConfigPanel" Visibility="Collapsed">
                     <TextBlock Text="Change Tunnel"
-                               FontSize="16" FontWeight="SemiBold" Foreground="#111" Margin="0,0,0,20"/>
+                               FontSize="16" FontWeight="SemiBold" Foreground="#111" Margin="0,0,0,12"/>
+
+                    <!-- Warning: after changing, user must update n8n GLOBAL_CONFIG -->
+                    <Border Background="#FFF8E1" BorderBrush="#FFB300" BorderThickness="1"
+                            CornerRadius="6" Padding="12,10" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="⚠️  After changing the tunnel address:"
+                                       FontWeight="SemiBold" FontSize="12" Foreground="#7A5000" Margin="0,0,0,6"/>
+                            <TextBlock FontSize="12" Foreground="#7A5000" TextWrapping="Wrap">
+                                <Run Text="1. Copy the new URL from the dashboard."/>
+                            </TextBlock>
+                            <TextBlock FontSize="12" Foreground="#7A5000" TextWrapping="Wrap" Margin="0,4,0,0">
+                                <Run Text="2. Either update the "/>
+                                <Run Text="url" FontWeight="SemiBold" FontFamily="Consolas"/>
+                                <Run Text=" field in the "/>
+                                <Run Text="GLOBAL_CONFIG" FontWeight="SemiBold" FontFamily="Consolas"/>
+                                <Run Text=" node in n8n directly, or re-export the workflow from Settings."/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
 
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="TunnelCfgCloudflaredBtn" Style="{StaticResource CardChoiceBtnSelected}"

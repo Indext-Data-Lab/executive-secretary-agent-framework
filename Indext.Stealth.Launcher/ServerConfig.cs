@@ -87,6 +87,15 @@ namespace Indext.Stealth.Launcher
         [JsonPropertyName("dockerContainerName")]
         public string DockerContainerName { get; set; } = "n8n";
 
+        [JsonPropertyName("myPrompt")]
+        public string MyPrompt { get; set; } = "weather in serbia";
+
+        [JsonPropertyName("domSelector")]
+        public string? DomSelector { get; set; }
+
+        [JsonPropertyName("domMaxElements")]
+        public int DomMaxElements { get; set; } = 1200;
+
         /// <summary>
         /// Parsed listen port from Prefix (e.g. "http://*:5050/" -> 5050).
         /// </summary>

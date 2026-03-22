@@ -16,10 +16,54 @@ namespace Indext.Stealth.Launcher
 {
     internal static class DomAnalyzer
     {
+        internal const string DefaultDomSelector =
+            @"a, button, input, textarea, select, img, td, [role=""button""], [contenteditable=""true""], [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3, .primary-btn, .secondary-btn, .copy-btn, .suggestion-item, .modal-item";
+
+        // __SELECTOR__ is replaced at runtime with the configured (or default) CSS selector
         private const string DomScript = @"
 (function(){
-  var sel = 'a, button, input, textarea, select, img, td, [role=""button""], [contenteditable=""true""], [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3, .primary-btn, .secondary-btn, .copy-btn, .suggestion-item, .modal-item';
-  var nodes = document.querySelectorAll(sel);
+  var sel = '__SELECTOR__';
+
+  // ── Shadow-DOM-aware querySelectorAll ───────────────────────────────────────
+  // Modern SPAs (YouTube, etc.) nest content inside native shadow roots that are
+  // invisible to plain document.querySelectorAll().
+  // Strategy:
+  //   1. BFS-collect every reachable shadow root (safe – each step wrapped).
+  //   2. querySelectorAll(selector) on each root, deduplicate results by identity.
+  function deepQueryAll(root, selector) {
+    var roots = [];
+    var visitedRoots = [];
+
+    function addRoot(r) {
+      for (var k = 0; k < visitedRoots.length; k++) { if (visitedRoots[k] === r) return; }
+      visitedRoots.push(r);
+      roots.push(r);
+      // Collect nested shadow roots – each element access wrapped individually.
+      var all;
+      try { all = r.querySelectorAll('*'); } catch(e) { return; }
+      for (var i = 0; i < all.length; i++) {
+        try { if (all[i].shadowRoot) addRoot(all[i].shadowRoot); } catch(e) {}
+      }
+    }
+
+    try { addRoot(root); } catch(e) {}
+
+    var seenEls = [];
+    var res = [];
+    for (var ri = 0; ri < roots.length; ri++) {
+      var matches;
+      try { matches = roots[ri].querySelectorAll(selector); } catch(e) { continue; }
+      for (var mi = 0; mi < matches.length; mi++) {
+        var el = matches[mi];
+        var found = false;
+        for (var si = 0; si < seenEls.length; si++) { if (seenEls[si] === el) { found = true; break; } }
+        if (!found) { seenEls.push(el); res.push(el); }
+      }
+    }
+    return res;
+  }
+
+  var nodes = deepQueryAll(document, sel);
   var out = [];
 
   var headers = [];
@@ -53,62 +97,74 @@ namespace Indext.Stealth.Launcher
   var viewportWidth = window.innerWidth || document.documentElement.clientWidth;
   var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
 
-  for (var i = 0; i < Math.min(nodes.length, 400); i++) {
-    var el = nodes[i];
-    var r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) continue;
+  for (var i = 0; i < Math.min(nodes.length, __MAX__); i++) {
+    // Each element is wrapped individually — one bad element must never kill the loop.
+    try {
+      var el = nodes[i];
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
 
-    var isVisible = (r.right > 0 && r.left < viewportWidth && r.bottom > 0 && r.top < viewportHeight);
-    var style = window.getComputedStyle(el);
-    var isFixedOrSticky = (style.position === 'fixed' || style.position === 'sticky');
+      var isVisible = (r.right > 0 && r.left < viewportWidth && r.bottom > 0 && r.top < viewportHeight);
+      var style; try { style = window.getComputedStyle(el); } catch(e2) { style = null; }
+      var isFixedOrSticky = style ? (style.position === 'fixed' || style.position === 'sticky') : false;
 
-    var tagName = el.tagName.toLowerCase();
-    if (tagName === 'div' || tagName === 'span') {
-      var cls = (el.className || '').toString();
-      if (cls.indexOf('primary-btn') !== -1 || cls.indexOf('secondary-btn') !== -1 || cls.indexOf('copy-btn') !== -1)
-        tagName = 'button';
-    }
-
-    var isField = (tagName === 'input' || tagName === 'textarea' || tagName === 'select');
-    var name = '';
-    if (isField) {
-      name = (el.getAttribute('aria-label') || el.getAttribute('title') || el.placeholder || el.name || el.id || '').toString().trim().substring(0, 60);
-    } else if (tagName === 'td') {
-      name = '';
-    } else {
-      name = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('alt') || el.getAttribute('title') || el.placeholder || el.name || el.id || '').toString().trim().substring(0, 60);
-    }
-    if (!name) name = '[Unnamed]';
-
-    var fieldValue = isField ? (el.value || '').toString().trim().substring(0, 200).replace(/[\r\n]+/g,' ') : '';
-
-    var cellText = '';
-    var tableId = '';
-    if (tagName === 'td') {
-      cellText = (el.innerText || '').toString().trim().substring(0, 80).replace(/\|/g,' ').replace(/\r?\n/g,' ');
-      var hdr = findHeaderForCell(r);
-      name = (hdr && hdr.text) ? hdr.text : '[col]';
-      var tbl = el.closest('table');
-      if (tbl) {
-        tableId = (tbl.id || tbl.getAttribute('aria-label') || tbl.getAttribute('data-id') || tbl.className || 'table')
-                    .toString().trim().substring(0, 40).replace(/\|/g,' ');
-      } else {
-        tableId = 'table';
+      var tagName; try { tagName = el.tagName.toLowerCase(); } catch(e2) { continue; }
+      if (tagName === 'div' || tagName === 'span') {
+        var cls = (el.className || '').toString();
+        if (cls.indexOf('primary-btn') !== -1 || cls.indexOf('secondary-btn') !== -1 || cls.indexOf('copy-btn') !== -1)
+          tagName = 'button';
       }
-    }
 
-    out.push({
-      tag: tagName,
-      name: name.replace(/\|/g,' ').replace(/\r?\n/g,' '),
-      left: Math.round(r.left),
-      top: Math.round(r.top),
-      width: Math.round(r.width),
-      height: Math.round(r.height),
-      visible: (isVisible || isFixedOrSticky),
-      text: cellText,
-      value: fieldValue,
-      tableId: tableId
-    });
+      var isField = (tagName === 'input' || tagName === 'textarea' || tagName === 'select');
+      var name = '';
+      try {
+        if (isField) {
+          name = (el.getAttribute('aria-label') || el.getAttribute('title') || el.placeholder || el.name || el.id || '').toString().trim().substring(0, 60);
+        } else if (tagName === 'td') {
+          name = '';
+        } else {
+          name = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('alt') || el.getAttribute('title') || el.placeholder || el.name || el.id || '').toString().trim().substring(0, 60);
+        }
+      } catch(e2) {}
+      if (!name) name = '[Unnamed]';
+
+      var fieldValue = '';
+      try { fieldValue = isField ? (el.value || '').toString().trim().substring(0, 200).replace(/[\r\n]+/g,' ') : ''; } catch(e2) {}
+
+      var href = '';
+      try { if (tagName === 'a') href = (el.getAttribute('href') || '').toString().trim().substring(0, 300).replace(/\|/g,' '); } catch(e2) {}
+
+      var cellText = '';
+      var tableId = '';
+      if (tagName === 'td') {
+        try {
+          cellText = (el.innerText || '').toString().trim().substring(0, 80).replace(/\|/g,' ').replace(/\r?\n/g,' ');
+          var hdr = findHeaderForCell(r);
+          name = (hdr && hdr.text) ? hdr.text : '[col]';
+          var tbl = el.closest('table');
+          if (tbl) {
+            tableId = (tbl.id || tbl.getAttribute('aria-label') || tbl.getAttribute('data-id') || tbl.className || 'table')
+                        .toString().trim().substring(0, 40).replace(/\|/g,' ');
+          } else {
+            tableId = 'table';
+          }
+        } catch(e2) {}
+      }
+
+      out.push({
+        tag: tagName,
+        name: name.replace(/\|/g,' ').replace(/\r?\n/g,' '),
+        left: Math.round(r.left),
+        top: Math.round(r.top),
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+        visible: (isVisible || isFixedOrSticky),
+        text: cellText,
+        value: fieldValue,
+        tableId: tableId,
+        href: href
+      });
+    } catch(eOuter) { /* skip this element, continue with the rest */ }
   }
   return JSON.stringify(out);
 })()
@@ -525,7 +581,7 @@ namespace Indext.Stealth.Launcher
             }
         }
 
-        public static async Task<string?> GetDomElementListAsync(int cdpPort, CancellationToken cancellationToken = default)
+        public static async Task<string?> GetDomElementListAsync(int cdpPort, CancellationToken cancellationToken = default, string? selector = null, int maxElements = 1200)
         {
             if (cdpPort <= 0) return null;
             string? wsUrl = null;
@@ -585,7 +641,12 @@ namespace Indext.Stealth.Launcher
                 await ws.ConnectAsync(new Uri(wsUrl), cts.Token);
                 try
                 {
-                    var request = new { id = 1, method = "Runtime.evaluate", @params = new { expression = DomScript, returnByValue = true } };
+                    string effectiveSelector = string.IsNullOrWhiteSpace(selector) ? DefaultDomSelector : selector;
+                    int cap = maxElements > 0 ? maxElements : 1200;
+                    string script = DomScript
+                        .Replace("__SELECTOR__", effectiveSelector.Replace("'", "\\'"))
+                        .Replace("__MAX__", cap.ToString());
+                    var request = new { id = 1, method = "Runtime.evaluate", @params = new { expression = script, returnByValue = true } };
                     var reqBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(request));
                     await ws.SendAsync(new ArraySegment<byte>(reqBytes), WebSocketMessageType.Text, true, cts.Token);
 
@@ -754,10 +815,12 @@ namespace Indext.Stealth.Launcher
                         };
 
                         bool isInputLike = it.Tag is "input" or "textarea" or "select";
+                        string hrefSuffix = (it.Tag == "a" && !string.IsNullOrEmpty(it.Href))
+                            ? $"|href:{it.Href}" : "";
                         if (isInputLike && !string.IsNullOrEmpty(it.Value))
                             sb.AppendLine($"{prefix}:{name}|value:{it.Value}|{cx},{cy}|{it.Width}x{it.Height}|{vis}");
                         else
-                            sb.AppendLine($"{prefix}:{name}|{cx},{cy}|{it.Width}x{it.Height}|{vis}");
+                            sb.AppendLine($"{prefix}:{name}|{cx},{cy}|{it.Width}x{it.Height}|{vis}{hrefSuffix}");
                     }
 
                   
@@ -790,6 +853,7 @@ namespace Indext.Stealth.Launcher
             public string Text { get; set; } = "";
             public string Value { get; set; } = "";
             public string TableId { get; set; } = "";
+            public string Href { get; set; } = "";
         }
     }
 }

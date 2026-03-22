@@ -35,7 +35,7 @@ Goal: run the Windows launcher, import the example workflow into n8n, and let n8
      - `url`:
        - Local mode: `http://host.docker.internal:5050` (or the port you configured).  
        - Remote mode: the ngrok URL from the launcher wizard (e.g. `https://xxxx.ngrok-free.app`).  
-     - The **prompt** field the workflow expects (what you want the AI/agent to do).
+     - The **prompt** field — or leave it empty and use `GET /myprompt` to have the workflow read the prompt dynamically from the launcher dashboard.
 
 4. **Run and observe**  
    - Put **Edge** with the target page on the **left half** of the screen.  
@@ -125,6 +125,7 @@ Base URL: `http://localhost:5050` (or your cloudflared/ngrok URL). All GET.
 | `/wait-for-load` | Waits for the page to finish loading. With **cdpPort**: polls `document.readyState === 'complete'` via CDP + short settle delay. Returns `Page [url] loaded` and `status: complete` or timeout. Params: `timeout` (ms, default 30000), `settle` (ms after load, default 600). |
 | `/search-url` | Navigate the current tab. **Requires cdpPort.** Params: `url=` (full URL or domain, e.g. `lapudrug.ru` → `https://lapudrug.ru`) or `q=` (search query → Google search). |
 | `/status` | Server status as **JSON**: `running`, `uptime_seconds`, `msedge_running` (is Edge process with window running), `cdp_working` (CDP responds on `cdp_port`), `cdp_port` (from config, 0 if disabled). |
+| `/myprompt` | Returns the prompt saved in the Dashboard textarea as **JSON**: `{ "prompt": "..." }`. Useful for n8n workflows to fetch the current task/prompt dynamically. |
 | `/help` | List of all available commands and actions (plain text). |
 | `/shutdown` | Graceful shutdown (responds OK then stops). |
 
@@ -147,6 +148,7 @@ Full URL examples:
 - `http://localhost:5050/search-url?url=lapudrug.ru` — go to site (https added automatically)
 - `http://localhost:5050/search-url?q=News` — open Google search
 - `http://localhost:5050/status` — JSON: `running`, `uptime_seconds`, `msedge_running`, `cdp_working`, `cdp_port`
+- `http://localhost:5050/myprompt` — JSON: `{ "prompt": "..." }` (the prompt saved in the launcher dashboard)
 - `http://localhost:5050/help` — list all commands
 - `http://localhost:5050/?x=100&y=200`
 - `http://localhost:5050/?action=type&text=Hello`

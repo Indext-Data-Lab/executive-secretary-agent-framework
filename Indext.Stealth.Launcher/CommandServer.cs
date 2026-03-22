@@ -29,6 +29,18 @@ namespace Indext.Stealth.Launcher
         [DllImport("Shcore.dll")]
         private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
 
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool BringWindowToTop(IntPtr hWnd);
+
         private readonly HttpListener _listener;
         private readonly InputSimulator _actor;
         private readonly ServerConfig _config;
@@ -144,7 +156,9 @@ namespace Indext.Stealth.Launcher
             HttpListenerResponse response = context.Response;
             string path = request.Url?.AbsolutePath?.ToLowerInvariant() ?? "/";
 
-            OnRequest?.Invoke($"{DateTime.Now:HH:mm:ss}  {request.HttpMethod,-6} {path}");
+            string logLine = $"{request.HttpMethod,-6} {path}{(request.Url?.Query.Length > 1 ? request.Url.Query : "")}";
+            OnRequest?.Invoke($"{DateTime.Now:HH:mm:ss}  {logLine}");
+            AppLogger.Request(logLine);
 
             if (!string.IsNullOrEmpty(_config.AuthToken) &&
                 request.Headers["X-Stealth-Token"] != _config.AuthToken)
@@ -186,6 +200,19 @@ namespace Indext.Stealth.Launcher
                     return;
                 }
 
+                if (path.EndsWith("/mydata"))
+                {
+                    var obj = new
+                    {
+                        prompt   = _config.MyPrompt      ?? "",
+                        tgchatid = _config.TelegramChatId ?? ""
+                    };
+                    string json = System.Text.Json.JsonSerializer.Serialize(obj,
+                        new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+                    await SendTextResponse(response, json, 200, "application/json; charset=utf-8");
+                    return;
+                }
+
                 if (path.EndsWith("/help"))
                 {
                     var help = new StringBuilder();
@@ -200,6 +227,7 @@ namespace Indext.Stealth.Launcher
                         "  /search-url     — navigate to URL or search. Parameters: url= or q= (Google search). Requires CDP");
                     help.AppendLine(
                         "  /status         — server status (JSON: running, uptime_seconds, msedge_running, cdp_working, cdp_port)");
+                    help.AppendLine("  /mydata         — current saved prompt and tgchatid (JSON: { \"prompt\": \"...\", \"tgchatid\": \"...\" })");
                     help.AppendLine("  /help           — this list of commands");
                     help.AppendLine("  /shutdown       — graceful shutdown");
                     help.AppendLine();
@@ -218,6 +246,7 @@ namespace Indext.Stealth.Launcher
 
                 if (path.EndsWith("/list"))
                 {
+                    FocusEdgeWindow();
                     Console.WriteLine("Request received: /list");
                     string domBlock = "";
                     string uiaBlock = "";
@@ -227,7 +256,7 @@ namespace Indext.Stealth.Launcher
                         (url, title) = await DomAnalyzer.GetCurrentPageInfoAsync(_config.CdpPort);
                         try
                         {
-                            var domList = await DomAnalyzer.GetDomElementListAsync(_config.CdpPort);
+                            var domList = await DomAnalyzer.GetDomElementListAsync(_config.CdpPort, selector: _config.DomSelector, maxElements: _config.DomMaxElements);
                             if (!string.IsNullOrEmpty(domList)) domBlock = domList;
                         }
                         catch (TypeInitializationException)
@@ -364,6 +393,7 @@ namespace Indext.Stealth.Launcher
                 }
                 else if (path.EndsWith("/search-url"))
                 {
+                    FocusEdgeWindow();
                     string? urlParam = request.QueryString?["url"];
                     string? qParam = request.QueryString?["q"];
                     string? navigateUrl = null;
@@ -458,8 +488,32 @@ namespace Indext.Stealth.Launcher
             }
             catch (Exception ex)
             {
+                AppLogger.Error($"Unhandled in {path}: {ex.Message}");
                 await SendTextResponse(response, "Error: " + ex.Message, 500);
             }
+        }
+
+        private void FocusEdgeWindow()
+        {
+            try
+            {
+                var edge = Process.GetProcessesByName("msedge")
+                    .Where(p => p.MainWindowHandle != IntPtr.Zero)
+                    .OrderByDescending(p => p.StartTime)
+                    .FirstOrDefault();
+                if (edge == null) return;
+                var hwnd = edge.MainWindowHandle;
+                // Only restore if the window is minimized — otherwise keep its current
+                // size/position (don't un-snap a half-screen window, don't un-maximize, etc.)
+                if (IsIconic(hwnd))
+                {
+                    const int SW_RESTORE = 9;
+                    ShowWindow(hwnd, SW_RESTORE);
+                }
+                BringWindowToTop(hwnd);
+                SetForegroundWindow(hwnd);
+            }
+            catch { }
         }
 
         private async Task ProcessAction(string action, HttpListenerRequest request)
@@ -476,6 +530,10 @@ namespace Indext.Stealth.Launcher
                 if (double.TryParse(xRaw, CultureInfo.InvariantCulture, out double x) &&
                     double.TryParse(yRaw, CultureInfo.InvariantCulture, out double y))
                 {
+                    // Bring Edge to front before every click / type action
+                    FocusEdgeWindow();
+                    await Task.Delay(80);
+
                     double scale = GetPrimaryMonitorScale();
                     int finalX = (int)x;
                     int finalY = (int)y;

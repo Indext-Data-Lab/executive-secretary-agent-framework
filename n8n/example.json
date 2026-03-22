@@ -4,18 +4,18 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $('GLOBAL_CONFIG').item.json.prompt }}",
+        "text": "={{ $('Get Prompt').item.json.prompt }}",
         "options": {
-          "systemMessage": "=CURRENT GOAL: {{ $('GLOBAL_CONFIG').item.json.prompt }}\n\nYou are Stealth OS, an autonomous AI pilot. Your primary mission is to achieve the goal WITHOUT HALLUCINATING COORDINATES.\n\nSTRICT RULES — VIOLATION = CRITICAL ERROR:\n- STEP 1: Scan the ENTIRE UI-tree for an exact match to the target (by text, type, or description). If found, use its cx,cy coordinates 1:1 WITHOUT ANY CHANGES.\n- STEP 2: If the element is NOT FOUND after a full scan, check if scrolling is required (if the page/list is scrollable). Only then use \"searching\" status.\n- FORBIDDEN: Do not invent numbers, approximate, calculate offsets, or \"click near the center.\" Copy cx,cy AS IS from the list.\nCLEAN BEFORE TYPE: If an input field (i, ta) has a non-empty value, you MUST use {\"action\": \"clear\", \"x\": ..., \"y\": ..., \"reason\": \"...\"} before using type.\n- SAFETY: If the target is missing, use ONLY \"scroll\", \"key\", \"search-url\", or \"searching\". NEVER CLICK INTO EMPTY SPACE.\n- NAVIGATION: Always prefer {\"action\": \"search-url\"} for navigating to websites or performing searches.\n-SAFETY: Never click into empty space. If lost, use error.\n- OUTPUT: Respond ONLY with one valid JSON object. No text before or after the JSON.\n\nAVAILABLE ACTIONS (Only one JSON per response):\n{\"action\": \"clear\", \"x\": NUMBER, \"y\": NUMBER, \"reason\": \"...\"}\n{\"action\": \"click\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"}\n{\"action\": \"type\", \"text\": \"text_to_type\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"} (x,y only if field focus is needed)\n{\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n{\"action\": \"scroll\", \"amount\": -400, \"reason\": \"...\"}\n{\"action\": \"search-url\", \"url\": \"https://...\", \"reason\": \"...\"} OR {\"action\": \"search-url\", \"q\": \"search query\", \"reason\": \"...\"}\n{\"status\": \"searching\", \"target\": \"element name\", \"reason\": \"...\"}\n{\"status\": \"success\", \"message\": \"briefly describe what was done or provide requested info\"}\n{\"status\": \"error\", \"message\": \"detailed reason why the goal cannot be achieved\"}\n\nCURRENT SCREEN STRUCTURE (Includes CURRENT_URL and SCREEN_SIZE):\n{{ $('Get UI Tree').item.json.data }}"
+          "systemMessage": "=CURRENT GOAL: {{ $('Get Prompt').item.json.prompt }}\n\nYou are Stealth OS, an autonomous AI pilot. Your primary mission is to achieve the goal WITHOUT HALLUCINATING COORDINATES.\n\nSTRICT RULES — VIOLATION = CRITICAL ERROR:\n- STEP 1: Scan the ENTIRE UI-tree for an exact match to the target (by text, type, or description). If found, use its cx,cy coordinates 1:1 WITHOUT ANY CHANGES.\n- STEP 2: If the element is NOT FOUND after a full scan, check if scrolling is required (if the page/list is scrollable). Only then use \"searching\" status.\n- FORBIDDEN: Do not invent numbers, approximate, calculate offsets, or \"click near the center.\" Copy cx,cy AS IS from the list.\nCLEAN BEFORE TYPE: If an input field (i, ta) has a non-empty value, you MUST use {\"action\": \"clear\", \"x\": ..., \"y\": ..., \"reason\": \"...\"} before using type.\n- SAFETY: If the target is missing, use ONLY \"scroll\", \"key\", \"search-url\", or \"searching\". NEVER CLICK INTO EMPTY SPACE.\n- NAVIGATION: Always prefer {\"action\": \"search-url\"} for navigating to websites or performing searches.\n-SAFETY: Never click into empty space. If lost, use error.\n- OUTPUT: Respond ONLY with one valid JSON object. No text before or after the JSON.\n- VISIBILITY LOGIC: \n  1. If element has \"v:1\": It is visible. Proceed with action (click, type, etc.) using its exact cx,cy.\n  2. If element has \"v:0\": It is out of viewport. DO NOT click. You MUST use {\"action\": \"scroll\", \"amount\": 400, \"reason\": \"Target found with v:0, scrolling to bring into view\"} first.\n  3. If element is NOT in the UI-tree: Use \"scroll\" or \"searching\" status to find it.\n\nAVAILABLE ACTIONS (Only one JSON per response):\n{\"action\": \"clear\", \"x\": NUMBER, \"y\": NUMBER, \"reason\": \"...\"}\n{\"action\": \"click\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"}\n{\"action\": \"type\", \"text\": \"text_to_type\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"} (x,y only if field focus is needed)\n{\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n{\"action\": \"scroll\", \"amount\": -400, \"reason\": \"...\"}\n{\"action\": \"search-url\", \"url\": \"https://...\", \"reason\": \"...\"} OR {\"action\": \"search-url\", \"q\": \"search query\", \"reason\": \"...\"}\n{\"status\": \"searching\", \"target\": \"element name\", \"reason\": \"...\"}\n{\"status\": \"success\", \"message\": \"briefly describe what was done or provide requested info\"}\n{\"status\": \"error\", \"message\": \"detailed reason why the goal cannot be achieved\"}\n\nCURRENT SCREEN STRUCTURE (Includes CURRENT_URL and SCREEN_SIZE):\n{{ $('Get UI Tree').item.json.data }}"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        -800,
-        432
+        -160,
+        672
       ],
-      "id": "54beaa30-a1af-4cfa-8631-32a60fe26edc",
+      "id": "4fffedd9-eac8-492e-ad79-64b6731bbdcb",
       "name": "AI Agent"
     },
     {
@@ -32,13 +32,13 @@
         },
         "options": {}
       },
-      "id": "bedbbfbf-4a76-4499-b7b5-b140194e55ac",
+      "id": "6caa8091-cfd5-4c5b-807c-f30eb3f4f77c",
       "name": "Get UI Tree",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -1248,
-        464
+        -608,
+        704
       ]
     },
     {
@@ -84,13 +84,13 @@
         },
         "options": {}
       },
-      "id": "abaed4d6-426c-45eb-a0e5-f8d54ce3bc24",
+      "id": "d8659832-e1aa-42ae-8622-b61b559c9e20",
       "name": "Send Command to Launcher",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        0,
-        384
+        640,
+        624
       ]
     },
     {
@@ -100,10 +100,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -448,
-        464
+        192,
+        704
       ],
-      "id": "f15b2ab4-f4fe-4f4d-a6c4-98a1625ed265",
+      "id": "abbc028b-139b-4dbc-99c9-80bdb9c2487c",
       "name": "Code in JavaScript"
     },
     {
@@ -111,25 +111,25 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -2288,
-        912
+        -1792,
+        704
       ],
-      "id": "1a05088c-3de3-4528-ae1f-c3cb2062dee9",
+      "id": "92f0d9b7-19ec-49d0-bc94-ab9cc440ac36",
       "name": "When clicking ‘Execute workflow’"
     },
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"url\": \"http://host.docker.internal:5050\",\n  \"prompt\": \"weather in serbia\",\n  \"authToken\": \"\",\n  \"tgchatid\": \"CHAT_ID\"\n}\n",
+        "jsonOutput": "{\n  \"url\": \"http://host.docker.internal:5050\",\n  \"authToken\": \"\",\n  \"tgchatid\": \"CHAT_ID\"\n}\n",
         "options": {}
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -2112,
-        912
+        -1616,
+        704
       ],
-      "id": "72cd6f2d-9aee-47a5-9695-80448b85cebc",
+      "id": "c2cf0e49-b99b-4690-a80b-596751920005",
       "name": "GLOBAL_CONFIG"
     },
     {
@@ -141,10 +141,10 @@
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        -320,
-        1008
+        320,
+        1248
       ],
-      "id": "77351f31-af40-4c4b-9802-2bfe6d7ebc20",
+      "id": "7685091a-2f19-42bd-8e0e-77556da98036",
       "name": "Simple Memory"
     },
     {
@@ -158,10 +158,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        240,
-        368
+        880,
+        608
       ],
-      "id": "c65de70e-2b60-46c1-b90a-11ad6d961c28",
+      "id": "c2377b3f-5d57-4165-babd-b56e67d085a0",
       "name": "AI Agent1"
     },
     {
@@ -178,13 +178,13 @@
         },
         "options": {}
       },
-      "id": "558f78e2-2af0-4737-93d7-c1359dd7914b",
+      "id": "cd204b6e-ded0-4785-896e-478b29150343",
       "name": "Wait For Load",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -1024,
-        464
+        -384,
+        704
       ]
     },
     {
@@ -321,10 +321,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        -288,
-        -32
+        352,
+        208
       ],
-      "id": "5a8e2240-6cfe-48c3-9dce-6f53c45e4eb8",
+      "id": "c4a0fa24-21b8-4a70-afb8-51b2153f3e6c",
       "name": "Switch"
     },
     {
@@ -341,13 +341,13 @@
         },
         "options": {}
       },
-      "id": "350e465a-3bf0-4b71-8f61-f7b97c61f041",
+      "id": "53127881-0ab8-48b9-983c-2165e3dbfb0d",
       "name": "Get ScreenShot",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        0,
-        0
+        640,
+        240
       ]
     },
     {
@@ -373,26 +373,26 @@
         },
         "options": {}
       },
-      "id": "56454876-8720-4142-ba15-549ed6743991",
+      "id": "5f44e451-362f-4cd1-b504-434c2abd3ca9",
       "name": "Search in Edge",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        0,
-        192
+        640,
+        432
       ]
     },
     {
       "parameters": {
         "amount": 2
       },
-      "id": "1de92aae-c9c9-49ad-bc4d-837b51097f67",
+      "id": "947d7af2-afc4-4fd9-85a4-1f29854e3af8",
       "name": "Wait1",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        -1472,
-        896
+        -848,
+        704
       ],
       "webhookId": "f0ca082a-9d4d-4330-b5da-51b4b1a0fd56"
     },
@@ -405,10 +405,10 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        -400,
-        -240
+        240,
+        0
       ],
-      "id": "1e32e731-bb21-4d86-a64d-97dfefafafeb",
+      "id": "1b2e34d7-e274-450b-ac87-15df62b77206",
       "name": "Send a text message",
       "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
       "credentials": {
@@ -425,10 +425,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        -96,
-        976
+        544,
+        1216
       ],
-      "id": "5607d155-1a91-45b7-a0fc-8fd8b5ee9cee",
+      "id": "972b9390-7bf9-4098-98e2-60cceb7fb556",
       "name": "Google Gemini Chat Model",
       "credentials": {
         "googlePalmApi": {
@@ -436,20 +436,6 @@
           "name": "Google Gemini(PaLM) Api account"
         }
       }
-    },
-    {
-      "parameters": {
-        "url": "={{ $json.url }}/status",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        -1920,
-        1072
-      ],
-      "id": "39e8522b-5789-485f-a06f-d6db8dc502b1",
-      "name": "HTTP Request1"
     },
     {
       "parameters": {
@@ -499,10 +485,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -1760,
-        1072
+        -1296,
+        608
       ],
-      "id": "fdc83221-7202-4182-ba3b-bb1908ef7c84",
+      "id": "5b2c785d-c9ec-4069-a9e3-2f738b36c0cc",
       "name": "If1"
     },
     {
@@ -518,10 +504,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        -512,
-        1008
+        128,
+        1248
       ],
-      "id": "db5c06eb-9f39-4264-9d53-d4a2eb722486",
+      "id": "2bec06a8-11ca-44e3-8c92-f5cdb8d9d16c",
       "name": "Anthropic Chat Model",
       "credentials": {
         "anthropicApi": {
@@ -539,10 +525,10 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        -640,
-        -240
+        0,
+        0
       ],
-      "id": "968ed1a6-f104-4e59-8028-64568af29190",
+      "id": "89f21d2c-3ad4-46b1-a9ba-781ebe507ed0",
       "name": "Send a text message1",
       "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
       "credentials": {
@@ -551,6 +537,34 @@
           "name": "Telegram account"
         }
       }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}/status",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1440,
+        608
+      ],
+      "id": "6703e3fa-2db1-4989-bcf4-02fcc1b77642",
+      "name": "Check Health"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/myprompt",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1072,
+        704
+      ],
+      "id": "43cb7b0d-2af6-4b1f-a193-8c3fc784681b",
+      "name": "Get Prompt"
     }
   ],
   "pinData": {},
@@ -614,7 +628,7 @@
       "main": [
         [
           {
-            "node": "HTTP Request1",
+            "node": "Check Health",
             "type": "main",
             "index": 0
           }
@@ -731,22 +745,11 @@
         ]
       ]
     },
-    "HTTP Request1": {
-      "main": [
-        [
-          {
-            "node": "If1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "If1": {
       "main": [
         [
           {
-            "node": "Wait1",
+            "node": "Get Prompt",
             "type": "main",
             "index": 0
           }
@@ -774,6 +777,28 @@
           }
         ]
       ]
+    },
+    "Check Health": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Prompt": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -782,10 +807,10 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "f37f7579-a258-4ab7-9a9a-2467f996b766",
+  "versionId": "542b218f-6207-4d4a-87e5-4fc2b53a4458",
   "meta": {
     "instanceId": "314cb5bde560032b03f26bdad655f416b96b477462ff453685287bd85f4d2e11"
   },
-  "id": "FZAeLkIXgUELi5Xv",
+  "id": "LtoIpHzgoyDA1Dzm",
   "tags": []
 }

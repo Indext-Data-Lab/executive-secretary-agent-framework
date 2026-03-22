@@ -187,6 +187,14 @@
                 <Border Style="{StaticResource EpRow}">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="GET  /myprompt" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="#0078D7" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Body}" Foreground="#444"
+                                   Text="Returns your saved prompt as JSON: { &quot;prompt&quot;: &quot;…&quot; }. Set it in the Dashboard textarea."/>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource EpRow}">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <TextBlock Text="GET  /shutdown" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="#0078D7" VerticalAlignment="Center"/>
                         <TextBlock Grid.Column="1" Style="{StaticResource Body}" Foreground="#444"
                                    Text="Gracefully stops the server."/>

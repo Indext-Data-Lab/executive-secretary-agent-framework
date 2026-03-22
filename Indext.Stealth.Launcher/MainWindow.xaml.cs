@@ -5,12 +5,14 @@ using System.Linq;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Navigation;
 using System.Windows.Threading;
 using WpfColor = System.Windows.Media.Color;
@@ -43,6 +45,16 @@ public partial class MainWindow : Window
     // Request log (last 100)
     private readonly ObservableCollection<string> _requestLog = new();
 
+    // ── Global hotkey (Ctrl+Shift+Q = stop agent) ──
+    private const int HotkeyId        = 9001;
+    private const int MOD_CONTROL      = 0x0002;
+    private const int MOD_SHIFT        = 0x0004;
+    private const int VK_Q             = 0x51;
+    private const int WM_HOTKEY        = 0x0312;
+
+    [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hWnd, int id, int fsModifiers, int vk);
+    [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
     public MainWindow()
     {
         InitializeComponent();
@@ -52,6 +64,9 @@ public partial class MainWindow : Window
         RequestLogList.ItemsSource = _requestLog;
         _requestLog.CollectionChanged += (_, _) =>
             LogPlaceholder.Visibility = _requestLog.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        // Pre-fill prompt textarea
+        PromptTextBox.Text = _config.MyPrompt;
 
         // Pre-fill from saved config
         if (!string.IsNullOrWhiteSpace(_config.TelegramBotToken))
@@ -66,10 +81,50 @@ public partial class MainWindow : Window
         if (!string.IsNullOrWhiteSpace(_config.DockerContainerName))
             DockerContainerNameBox.Text = _config.DockerContainerName;
 
+        AppLogger.Info($"=== Launcher started (mode={_config.N8nMode}, port={_config.ListenPort}) ===");
+
         if (!IsFirstRun())
             GoToStep(WizardStep.Dashboard);
         else
             GoToStep(WizardStep.Intro);
+
+        Loaded += MainWindow_Loaded;
+        Closed += MainWindow_Closed;
+    }
+
+    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
+        RegisterHotKey(hwnd, HotkeyId, MOD_CONTROL | MOD_SHIFT, VK_Q);
+    }
+
+    private void MainWindow_Closed(object? sender, EventArgs e)
+    {
+        UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_HOTKEY && wParam.ToInt32() == HotkeyId)
+        {
+            // Ctrl+Shift+Q pressed — stop agent if running
+            if (_agentRunning)
+                Dispatcher.InvokeAsync(async () =>
+                {
+                    AppLogger.Info("Agent stopped via hotkey (Ctrl+Shift+Q).");
+                    StopUptimeTimer();
+                    await StopAllAsync();
+                    StartStopBtn.Content  = "▶  Start Agent";
+                    StartStopBtn.Style    = (Style)Resources["BlueBtn"];
+                    AgentRunningText.Text = "Stopped";
+                    UptimeText.Visibility = Visibility.Collapsed;
+                    _agentRunning = false;
+                    UpdateStatusCards();
+                });
+            handled = true;
+        }
+        return IntPtr.Zero;
     }
 
     private bool IsFirstRun() => string.IsNullOrWhiteSpace(_config.N8nMode);
@@ -433,6 +488,7 @@ public partial class MainWindow : Window
         {
             StopUptimeTimer();
             await StopAllAsync();
+            AppLogger.Info("Agent stopped by user.");
             StartStopBtn.Content  = "▶  Start Agent";
             StartStopBtn.Style    = (Style)Resources["BlueBtn"];
             AgentRunningText.Text = "Stopped";
@@ -446,6 +502,7 @@ public partial class MainWindow : Window
             StartStopBtn.Content   = "Starting…";
             await StartTunnelIfNeededAsync();
             await StartServerAsync();
+            AppLogger.Info($"Agent started. Server={_config.Prefix} Tunnel={_config.TunnelUrl ?? "none"}");
             _agentRunning = true;
             _agentStartedAt = DateTime.Now;
             StartStopBtn.Content   = "■  Stop Agent";
@@ -456,6 +513,24 @@ public partial class MainWindow : Window
             StartUptimeTimer();
             UpdateStatusCards();
         }
+    }
+
+    // ──────────────────────────────────────────────
+    // My Prompt
+    // ──────────────────────────────────────────────
+
+    private void PromptTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        // Button is enabled (blue) only when the text differs from what's saved
+        bool changed = PromptTextBox.Text != _config.MyPrompt;
+        SavePromptBtn.IsEnabled = changed;
+    }
+
+    private void SavePromptBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _config.MyPrompt = PromptTextBox.Text;
+        _config.Save();
+        SavePromptBtn.IsEnabled = false;  // back to gray — no unsaved changes
     }
 
     private void StartUptimeTimer()
@@ -546,10 +621,54 @@ public partial class MainWindow : Window
         BackButton.Visibility    = Visibility.Collapsed;
         NextButton.Visibility    = Visibility.Collapsed;
 
-        SettingsAnthropicBox.Text  = _config.AnthropicKey ?? "";
-        SettingsTgTokenBox.Text    = _config.TelegramBotToken ?? "";
-        SettingsTgUsernameBox.Text = _config.TelegramUsername ?? "";
-        SettingsTgChatIdBox.Text   = _config.TelegramChatId ?? "";
+        SettingsAnthropicBox.Text     = _config.AnthropicKey ?? "";
+        SettingsTgTokenBox.Text       = _config.TelegramBotToken ?? "";
+        SettingsTgUsernameBox.Text    = _config.TelegramUsername ?? "";
+        SettingsTgChatIdBox.Text      = _config.TelegramChatId ?? "";
+        SettingsDomSelectorBox.Text   = string.IsNullOrWhiteSpace(_config.DomSelector)
+                                        ? DomAnalyzer.DefaultDomSelector
+                                        : _config.DomSelector;
+        SettingsDomSelectorStatus.Visibility = Visibility.Collapsed;
+        SettingsDomMaxElementsBox.Text = _config.DomMaxElements.ToString();
+    }
+
+    private void SettingsSaveDomSelector_Click(object sender, RoutedEventArgs e)
+    {
+        string val = SettingsDomSelectorBox.Text.Trim();
+        _config.DomSelector = string.IsNullOrWhiteSpace(val) ? null : val;
+        _config.Save();
+        SettingsDomSelectorStatus.Text       = "✔ Saved";
+        SettingsDomSelectorStatus.Foreground = new WpfBrush(WpfColor.FromRgb(34, 139, 34));
+        SettingsDomSelectorStatus.Visibility = Visibility.Visible;
+    }
+
+    private void SettingsResetDomSelector_Click(object sender, RoutedEventArgs e)
+    {
+        _config.DomSelector = null;
+        _config.Save();
+        SettingsDomSelectorBox.Text          = DomAnalyzer.DefaultDomSelector;
+        SettingsDomSelectorStatus.Text       = "↺ Reset to default";
+        SettingsDomSelectorStatus.Foreground = new WpfBrush(WpfColor.FromRgb(100, 100, 100));
+        SettingsDomSelectorStatus.Visibility = Visibility.Visible;
+    }
+
+    private void SettingsSaveMaxElements_Click(object sender, RoutedEventArgs e)
+    {
+        if (int.TryParse(SettingsDomMaxElementsBox.Text.Trim(), out int val) && val > 0)
+        {
+            _config.DomMaxElements = val;
+            _config.Save();
+            SettingsMaxElementsStatus.Text       = "✔ Saved";
+            SettingsMaxElementsStatus.Foreground = new WpfBrush(WpfColor.FromRgb(34, 139, 34));
+            SettingsMaxElementsStatus.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            SettingsDomMaxElementsBox.Text       = _config.DomMaxElements.ToString();
+            SettingsMaxElementsStatus.Text       = "⚠ Enter a valid number";
+            SettingsMaxElementsStatus.Foreground = new WpfBrush(WpfColor.FromRgb(200, 80, 0));
+            SettingsMaxElementsStatus.Visibility = Visibility.Visible;
+        }
     }
 
     private void SettingsBack_Click(object sender, RoutedEventArgs e) =>
@@ -750,9 +869,12 @@ public partial class MainWindow : Window
 
     private async Task StopAllAsync()
     {
+        // Only stop the HTTP server — do NOT kill the tunnel.
+        // cloudflared quick-tunnel URLs are one-time random: killing and restarting
+        // cloudflared would generate a new URL, breaking any n8n workflow that already
+        // has the current URL in GLOBAL_CONFIG.
         try { _serverCts?.Cancel(); } catch { }
         _server = null;
-        KillTunnel();
         await Task.Delay(200);
     }
 
@@ -773,16 +895,21 @@ public partial class MainWindow : Window
     private async Task StartTunnelIfNeededAsync()
     {
         if (_config.N8nMode == "local" || _config.TunnelType == "none") return;
+
+        // If the tunnel process is still alive, don't restart it — the URL is still valid.
+        if (_tunnelProcess is { HasExited: false })
+            return;
+
         int port = _config.ListenPort;
         if (_config.TunnelType == "cloudflared")
         {
             string? url = await StartCloudflaredGetUrlAsync(port, TunnelStatusText);
-            if (url != null) { _config.TunnelUrl = url; _config.Save(); }
+            if (url != null) { _config.TunnelUrl = url; _config.Save(); AppLogger.Info($"Tunnel (cloudflared) URL: {url}"); }
         }
         else if (_config.TunnelType == "ngrok")
         {
             string? url = await StartNgrokGetUrlAsync(port, TunnelStatusText);
-            if (url != null) { _config.TunnelUrl = url; _config.Save(); }
+            if (url != null) { _config.TunnelUrl = url; _config.Save(); AppLogger.Info($"Tunnel (ngrok) URL: {url}"); }
         }
     }
 
@@ -828,11 +955,12 @@ public partial class MainWindow : Window
 
     private static async Task<string?> ReadCloudflaredUrlAsync(Process process)
     {
-        // Modern cloudflared emits JSON-formatted log lines, so we can't just look for a
-        // space after https://.  Instead, match the exact pattern of a trycloudflare.com
-        // tunnel URL: only alphanumeric/hyphen subdomain, nothing else.
+        // Modern cloudflared emits JSON-formatted log lines.
+        // Real tunnel URLs always look like: word-word-word-word.trycloudflare.com
+        // (at least 2 hyphens).  Cloudflare API endpoints (api.trycloudflare.com,
+        // update.trycloudflare.com, etc.) have NO hyphens — this pattern excludes them.
         var urlRx = new Regex(
-            @"https://[a-z0-9][a-z0-9\-]*\.trycloudflare\.com",
+            @"https://[a-z0-9]+(?:-[a-z0-9]+){2,}\.trycloudflare\.com",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
