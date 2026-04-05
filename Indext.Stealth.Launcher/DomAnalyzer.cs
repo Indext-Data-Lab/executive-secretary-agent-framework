@@ -17,7 +17,7 @@ namespace Indext.Stealth.Launcher
     internal static class DomAnalyzer
     {
         internal const string DefaultDomSelector =
-            @"a, button, input, textarea, select, img, td, [role=""button""], [contenteditable=""true""], [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3, .primary-btn, .secondary-btn, .copy-btn, .suggestion-item, .modal-item";
+            @"a, button, input, textarea, select, img, td, p, [role=""button""], [contenteditable=""true""], [type=""submit""], [type=""button""], [role=""link""], h1, h2, h3, .primary-btn, .secondary-btn, .copy-btn, .suggestion-item, .modal-item, .ember-view";
 
         // __SELECTOR__ is replaced at runtime with the configured (or default) CSS selector
         private const string DomScript = @"
@@ -104,9 +104,10 @@ namespace Indext.Stealth.Launcher
       var r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
 
-      var isVisible = (r.right > 0 && r.left < viewportWidth && r.bottom > 0 && r.top < viewportHeight);
-      var style; try { style = window.getComputedStyle(el); } catch(e2) { style = null; }
-      var isFixedOrSticky = style ? (style.position === 'fixed' || style.position === 'sticky') : false;
+      // v:1 only when the element center lies inside the viewport (not only partial overlap).
+      var cx = r.left + r.width / 2;
+      var cy = r.top + r.height / 2;
+      var centerInView = cx >= 0 && cx < viewportWidth && cy >= 0 && cy < viewportHeight;
 
       var tagName; try { tagName = el.tagName.toLowerCase(); } catch(e2) { continue; }
       if (tagName === 'div' || tagName === 'span') {
@@ -158,7 +159,7 @@ namespace Indext.Stealth.Launcher
         top: Math.round(r.top),
         width: Math.round(r.width),
         height: Math.round(r.height),
-        visible: (isVisible || isFixedOrSticky),
+        visible: centerInView,
         text: cellText,
         value: fieldValue,
         tableId: tableId,
@@ -581,7 +582,7 @@ namespace Indext.Stealth.Launcher
             }
         }
 
-        public static async Task<string?> GetDomElementListAsync(int cdpPort, CancellationToken cancellationToken = default, string? selector = null, int maxElements = 1200)
+        public static async Task<string?> GetDomElementListAsync(int cdpPort, CancellationToken cancellationToken = default, string? selector = null, int maxElements = 800, bool includeHref = false)
         {
             if (cdpPort <= 0) return null;
             string? wsUrl = null;
@@ -642,7 +643,7 @@ namespace Indext.Stealth.Launcher
                 try
                 {
                     string effectiveSelector = string.IsNullOrWhiteSpace(selector) ? DefaultDomSelector : selector;
-                    int cap = maxElements > 0 ? maxElements : 1200;
+                    int cap = maxElements > 0 ? maxElements : 800;
                     string script = DomScript
                         .Replace("__SELECTOR__", effectiveSelector.Replace("'", "\\'"))
                         .Replace("__MAX__", cap.ToString());
@@ -815,7 +816,7 @@ namespace Indext.Stealth.Launcher
                         };
 
                         bool isInputLike = it.Tag is "input" or "textarea" or "select";
-                        string hrefSuffix = (it.Tag == "a" && !string.IsNullOrEmpty(it.Href))
+                        string hrefSuffix = includeHref && it.Tag == "a" && !string.IsNullOrEmpty(it.Href)
                             ? $"|href:{it.Href}" : "";
                         if (isInputLike && !string.IsNullOrEmpty(it.Value))
                             sb.AppendLine($"{prefix}:{name}|value:{it.Value}|{cx},{cy}|{it.Width}x{it.Height}|{vis}");

@@ -68,8 +68,8 @@
         </Border>
 
         <!-- Scrollable content -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,4,24,16">
-            <StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="28,8,28,20">
 
                 <!-- ── GLOBAL_CONFIG ── -->
                 <TextBlock Style="{StaticResource SectionHead}" Text="⚙  GLOBAL_CONFIG node in n8n"/>
@@ -187,9 +187,9 @@
                 <Border Style="{StaticResource EpRow}">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="140"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="GET  /myprompt" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="#0078D7" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="1" Style="{StaticResource Body}" Foreground="#444"
-                                   Text="Returns your saved prompt as JSON: { &quot;prompt&quot;: &quot;…&quot; }. Set it in the Dashboard textarea."/>
+                        <TextBlock Text="GET  /mydata" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="#0078D7" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Body}" Foreground="#444" TextWrapping="Wrap"
+                                   Text="JSON: tab, prompt (text for the selected tab only), tgchatid."/>
                     </Grid>
                 </Border>
                 <Border Style="{StaticResource EpRow}">
@@ -215,8 +215,13 @@
                             <Run FontWeight="SemiBold">?action=key&amp;text=ENTER</Run><Run Foreground="#888">   — press a key (ENTER, TAB, ESC …)</Run>
                         </TextBlock>
                         <TextBlock FontFamily="Consolas" FontSize="11" Foreground="#333" Margin="0,1">
-                            <Run FontWeight="SemiBold">?action=scroll&amp;amount=-120</Run><Run Foreground="#888">— scroll (negative = up)</Run>
+                            <Run FontWeight="SemiBold">?action=scroll&amp;amount=-120</Run><Run Foreground="#888">— scroll at cursor (negative = up)</Run>
                         </TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="11" Foreground="#333" Margin="0,1">
+                            <Run FontWeight="SemiBold">?action=scroll&amp;x=100&amp;y=200&amp;amount=-120</Run><Run Foreground="#888">— move to x,y, then scroll</Run>
+                        </TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="10" Foreground="#666" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="Example (default port 5050, GET): http://127.0.0.1:5050/?action=scroll&amp;x=640&amp;y=420&amp;amount=-120"/>
                     </StackPanel>
                 </Border>
 
@@ -237,7 +242,10 @@
                     Click="CloseBtn_Click">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="4"
+                                Cursor="{TemplateBinding Cursor}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                               Margin="{TemplateBinding Padding}"/>
                         </Border>

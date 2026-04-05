@@ -17,6 +17,7 @@ using System.Windows.Navigation;
 using System.Windows.Threading;
 using WpfColor = System.Windows.Media.Color;
 using WpfBrush = System.Windows.Media.SolidColorBrush;
+using WinForms = System.Windows.Forms;
 
 namespace Indext.Stealth.Launcher;
 
@@ -40,10 +41,20 @@ public partial class MainWindow : Window
     // Step 1 selection flag
     private bool _step1Done;
 
+    /// <summary>Suppress tab SelectionChanged logic while initializing dashboard controls.</summary>
+    private bool _dashboardTabInit;
+
     private WizardStep _currentStep = WizardStep.Intro;
 
     // Request log (last 100)
     private readonly ObservableCollection<string> _requestLog = new();
+
+    // ── Tray icon ──
+    private WinForms.NotifyIcon? _trayIcon;
+    private bool _realClose = false;
+
+    // ── Edge status timer (1 s) ──
+    private DispatcherTimer? _edgeTimer;
 
     // ── Global hotkey (Ctrl+Shift+Q = stop agent) ──
     private const int HotkeyId        = 9001;
@@ -65,12 +76,18 @@ public partial class MainWindow : Window
         _requestLog.CollectionChanged += (_, _) =>
             LogPlaceholder.Visibility = _requestLog.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        // Pre-fill prompt textarea
-        PromptTextBox.Text = _config.MyPrompt;
+        // Dashboard prompts + tab
+        _dashboardTabInit = true;
+        PromptBrowserBox.Text   = _config.MyPrompt ?? "";
+        PromptIndeedBox.Text    = _config.PromptIndeed ?? "";
+        PromptLinkedinBox.Text  = _config.PromptLinkedin ?? "";
+        DashboardTabControl.SelectedIndex = DashboardTabToIndex(_config.DashboardTab);
+        _dashboardTabInit = false;
+        UpdatePromptSaveButtonState();
 
         // Pre-fill from saved config
         if (!string.IsNullOrWhiteSpace(_config.TelegramBotToken))
-            TelegramBotTokenBox.Text = _config.TelegramBotToken;
+            TelegramBotTokenBox.Password = _config.TelegramBotToken;
         if (!string.IsNullOrWhiteSpace(_config.TelegramUsername))
             TelegramUsernameBox.Text = _config.TelegramUsername;
         if (!string.IsNullOrWhiteSpace(_config.TelegramChatId))
@@ -97,11 +114,65 @@ public partial class MainWindow : Window
         var hwnd = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
         RegisterHotKey(hwnd, HotkeyId, MOD_CONTROL | MOD_SHIFT, VK_Q);
+        SetupTrayIcon();
+        SetupEdgeTimer();
     }
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
         UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId);
+        _edgeTimer?.Stop();
+        _trayIcon?.Dispose();
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_realClose)
+        {
+            e.Cancel = true;
+            Hide();
+        }
+        base.OnClosing(e);
+    }
+
+    private void SetupTrayIcon()
+    {
+        try
+        {
+            System.Drawing.Icon? icon = null;
+            string exePath = Environment.ProcessPath ?? "";
+            if (File.Exists(exePath))
+                icon = System.Drawing.Icon.ExtractAssociatedIcon(exePath);
+
+            _trayIcon = new WinForms.NotifyIcon
+            {
+                Icon    = icon ?? System.Drawing.SystemIcons.Application,
+                Text    = "Indext Stealth Launcher",
+                Visible = true
+            };
+
+            var menu = new WinForms.ContextMenuStrip();
+            menu.Items.Add("Open", null, (_, _) => { Show(); WindowState = WindowState.Normal; Activate(); });
+            menu.Items.Add(new WinForms.ToolStripSeparator());
+            menu.Items.Add("Exit", null, (_, _) => { _realClose = true; Close(); });
+            _trayIcon.ContextMenuStrip = menu;
+            _trayIcon.Click += (_, _) => { Show(); WindowState = WindowState.Normal; Activate(); };
+        }
+        catch { /* tray is optional — don't crash if icon unavailable */ }
+    }
+
+    private void SetupEdgeTimer()
+    {
+        _edgeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _edgeTimer.Tick += (_, _) =>
+        {
+            if (_currentStep != WizardStep.Dashboard) return;
+            bool edgeUp = Process.GetProcessesByName("msedge").Length > 0;
+            EdgeStatusText.Text         = edgeUp ? "🟢  Edge: running" : "🔴  Edge: not running";
+            EdgeStatusText.Foreground   = edgeUp ? _greenFg : _redFg;
+            EdgeStatusBorder.Background = edgeUp ? _greenBg : _redBg;
+        };
+        _edgeTimer.Start();
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -195,7 +266,7 @@ public partial class MainWindow : Window
 
             case WizardStep.Dashboard:
                 DashboardSection.Visibility = Visibility.Visible;
-                StepSubtitleText.Text = "Dashboard";
+                StepSubtitleText.Text = "Monitor status, prompts, and request log";
                 UpdateStatusCards();
                 break;
         }
@@ -386,7 +457,7 @@ public partial class MainWindow : Window
     private async void FindChatId_Click(object sender, RoutedEventArgs e)
     {
         await FindChatIdAsync(
-            TelegramBotTokenBox.Text.Trim(),
+            TelegramBotTokenBox.Password.Trim(),
             TelegramUsernameBox.Text.Trim().TrimStart('@'),
             TelegramStatusText, TelegramValidatedBadge, FindChatIdBtn,
             chatId => TelegramChatIdBox.Text = chatId);
@@ -406,7 +477,7 @@ public partial class MainWindow : Window
         string id = TelegramChatIdBox.Text.Trim();
         if (string.IsNullOrEmpty(id)) return;
         _config.TelegramChatId = id;
-        _config.TelegramBotToken = TelegramBotTokenBox.Text.Trim();
+        _config.TelegramBotToken = TelegramBotTokenBox.Password.Trim();
         _config.TelegramUsername = TelegramUsernameBox.Text.Trim().TrimStart('@');
         _config.Save();
         TelegramValidatedBadge.Visibility = Visibility.Visible;
@@ -424,58 +495,107 @@ public partial class MainWindow : Window
             return;
         }
         btn.IsEnabled = false;
-        statusText.Text = "Looking up chat ID…";
+        statusText.Text = "Searching…";
         badge.Visibility = Visibility.Collapsed;
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+
+            // Validate token
             var meResp = await http.GetAsync($"https://api.telegram.org/bot{token}/getMe");
             if (!meResp.IsSuccessStatusCode)
             {
-                statusText.Text = "❌ Bot token is invalid (getMe failed).";
+                statusText.Text = "❌ Invalid bot token";
                 return;
             }
-            var updResp = await http.GetAsync($"https://api.telegram.org/bot{token}/getUpdates?limit=100");
-            string json = await updResp.Content.ReadAsStringAsync();
-            using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.Array)
-            {
-                statusText.Text = "❌ No updates. Send /start to your bot, then retry.";
-                return;
-            }
-            foreach (var item in result.EnumerateArray())
-            {
-                JsonElement? msgEl = null;
-                if (item.TryGetProperty("message", out var m)) msgEl = m;
-                else if (item.TryGetProperty("channel_post", out var cp)) msgEl = cp;
-                if (msgEl is null) continue;
 
-                var msg = msgEl.Value;
-                bool matchFrom = msg.TryGetProperty("from", out var from)
-                    && from.TryGetProperty("username", out var u)
-                    && string.Equals(u.GetString(), username, StringComparison.OrdinalIgnoreCase);
-                bool matchChat = msg.TryGetProperty("chat", out var ccheck)
-                    && ccheck.TryGetProperty("username", out var cu)
-                    && string.Equals(cu.GetString(), username, StringComparison.OrdinalIgnoreCase);
-                if (!matchFrom && !matchChat) continue;
+            // Telegram Bot API has no "get user by username" endpoint.
+            // The only way to find a chat_id is via getUpdates (message history).
+            // If a webhook is active (e.g. n8n) it returns 409 — we silently remove it
+            // so getUpdates can read the accumulated history, then search for the username.
+            var raw = await http.GetStringAsync(
+                $"https://api.telegram.org/bot{token}/getUpdates?limit=100");
 
-                if (msg.TryGetProperty("chat", out var chat) && chat.TryGetProperty("id", out var cid))
-                {
-                    string chatId = cid.GetRawText();
-                    _config.TelegramBotToken = token;
-                    _config.TelegramUsername = username;
-                    _config.TelegramChatId   = chatId;
-                    _config.Save();
-                    statusText.Text = $"✔ Chat ID: {chatId}";
-                    badge.Visibility = Visibility.Visible;
-                    onFound?.Invoke(chatId);  // auto-fill the chat ID text box
-                    return;
-                }
+            // 409 = webhook conflict → remove webhook (keeps pending updates) and retry
+            if (raw.Contains("\"error_code\":409") || raw.Contains("can't use getUpdates"))
+            {
+                await http.GetAsync(
+                    $"https://api.telegram.org/bot{token}/deleteWebhook?drop_pending_updates=false");
+                await Task.Delay(400);
+                raw = await http.GetStringAsync(
+                    $"https://api.telegram.org/bot{token}/getUpdates?limit=100");
             }
-            statusText.Text = "❌ Not found. Send /start to the bot, use exact username (no @).";
+
+            string? chatId = SearchChatId(raw, username);
+
+            if (chatId != null)
+            {
+                _config.TelegramBotToken = token;
+                _config.TelegramUsername = username;
+                _config.TelegramChatId   = chatId;
+                _config.Save();
+                statusText.Text = $"✔ Chat ID: {chatId}";
+                badge.Visibility = Visibility.Visible;
+                onFound?.Invoke(chatId);
+            }
+            else
+            {
+                statusText.Text = "❌ Not found — send any message to the bot, then try again";
+            }
         }
         catch (Exception ex) { statusText.Text = "Error: " + ex.Message; }
         finally { btn.IsEnabled = true; }
+    }
+
+    // Parses getUpdates JSON and finds the chat_id for the given username across all update types.
+    private static string? SearchChatId(string json, string username)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("result", out var result) ||
+                result.ValueKind != JsonValueKind.Array) return null;
+
+            string[] msgFields = ["message", "edited_message", "channel_post",
+                                  "edited_channel_post", "callback_query"];
+
+            foreach (var item in result.EnumerateArray())
+            {
+                foreach (var field in msgFields)
+                {
+                    if (!item.TryGetProperty(field, out var msgEl)) continue;
+
+                    JsonElement chatEl = default;
+                    bool found = false;
+
+                    if (field == "callback_query")
+                    {
+                        if (msgEl.TryGetProperty("from", out var cbFrom) &&
+                            cbFrom.TryGetProperty("username", out var cbU) &&
+                            string.Equals(cbU.GetString(), username, StringComparison.OrdinalIgnoreCase) &&
+                            msgEl.TryGetProperty("message", out var inner) &&
+                            inner.TryGetProperty("chat", out chatEl))
+                            found = true;
+                    }
+                    else
+                    {
+                        bool byFrom = msgEl.TryGetProperty("from", out var from)
+                            && from.TryGetProperty("username", out var u)
+                            && string.Equals(u.GetString(), username, StringComparison.OrdinalIgnoreCase);
+                        bool byChat = msgEl.TryGetProperty("chat", out var ccheck)
+                            && ccheck.TryGetProperty("username", out var cu)
+                            && string.Equals(cu.GetString(), username, StringComparison.OrdinalIgnoreCase);
+                        if ((byFrom || byChat) && msgEl.TryGetProperty("chat", out chatEl))
+                            found = true;
+                    }
+
+                    if (found && chatEl.TryGetProperty("id", out var cid))
+                        return cid.GetRawText();
+                }
+            }
+        }
+        catch { }
+        return null;
     }
 
     // ──────────────────────────────────────────────
@@ -516,21 +636,67 @@ public partial class MainWindow : Window
     }
 
     // ──────────────────────────────────────────────
-    // My Prompt
+    // Dashboard prompts (tabs)
     // ──────────────────────────────────────────────
 
-    private void PromptTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    private static int DashboardTabToIndex(string? tab) => tab switch
     {
-        // Button is enabled (blue) only when the text differs from what's saved
-        bool changed = PromptTextBox.Text != _config.MyPrompt;
-        SavePromptBtn.IsEnabled = changed;
+        "indeed" => 1,
+        "linkedin" => 2,
+        _ => 0
+    };
+
+    private static string IndexToDashboardTab(int index) => index switch
+    {
+        1 => "indeed",
+        2 => "linkedin",
+        _ => "browser"
+    };
+
+    private void FlushDashboardPromptsToConfig()
+    {
+        _config.MyPrompt       = PromptBrowserBox.Text;
+        _config.PromptIndeed   = PromptIndeedBox.Text;
+        _config.PromptLinkedin = PromptLinkedinBox.Text;
+    }
+
+    private void UpdatePromptSaveButtonState()
+    {
+        int idx = DashboardTabControl.SelectedIndex;
+        if (idx < 0) idx = 0;
+        bool dirty = idx switch
+        {
+            1 => PromptIndeedBox.Text != (_config.PromptIndeed ?? ""),
+            2 => PromptLinkedinBox.Text != (_config.PromptLinkedin ?? ""),
+            _ => PromptBrowserBox.Text != (_config.MyPrompt ?? "")
+        };
+        SavePromptBtn.IsEnabled = dirty;
+    }
+
+    private void DashboardPromptBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+        UpdatePromptSaveButtonState();
+
+    private void DashboardTabControl_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_dashboardTabInit) return;
+        if (DashboardTabControl.SelectedIndex < 0) return;
+
+        FlushDashboardPromptsToConfig();
+        _config.DashboardTab = IndexToDashboardTab(DashboardTabControl.SelectedIndex);
+        if (_config.DashboardTab is "indeed" or "linkedin")
+        {
+            _config.DomListIncludeHref = true;
+            SettingsDomListIncludeHrefCheck.IsChecked = true;
+        }
+        _config.Save();
+        UpdatePromptSaveButtonState();
     }
 
     private void SavePromptBtn_Click(object sender, RoutedEventArgs e)
     {
-        _config.MyPrompt = PromptTextBox.Text;
+        FlushDashboardPromptsToConfig();
         _config.Save();
-        SavePromptBtn.IsEnabled = false;  // back to gray — no unsaved changes
+        SavePromptBtn.IsEnabled = false;
     }
 
     private void StartUptimeTimer()
@@ -622,7 +788,7 @@ public partial class MainWindow : Window
         NextButton.Visibility    = Visibility.Collapsed;
 
         SettingsAnthropicBox.Text     = _config.AnthropicKey ?? "";
-        SettingsTgTokenBox.Text       = _config.TelegramBotToken ?? "";
+        SettingsTgTokenBox.Password   = _config.TelegramBotToken ?? "";
         SettingsTgUsernameBox.Text    = _config.TelegramUsername ?? "";
         SettingsTgChatIdBox.Text      = _config.TelegramChatId ?? "";
         SettingsDomSelectorBox.Text   = string.IsNullOrWhiteSpace(_config.DomSelector)
@@ -630,6 +796,13 @@ public partial class MainWindow : Window
                                         : _config.DomSelector;
         SettingsDomSelectorStatus.Visibility = Visibility.Collapsed;
         SettingsDomMaxElementsBox.Text = _config.DomMaxElements.ToString();
+        SettingsDomListIncludeHrefCheck.IsChecked = _config.DomListIncludeHref;
+    }
+
+    private void SettingsDomListIncludeHref_Changed(object sender, RoutedEventArgs e)
+    {
+        _config.DomListIncludeHref = SettingsDomListIncludeHrefCheck.IsChecked == true;
+        _config.Save();
     }
 
     private void SettingsSaveDomSelector_Click(object sender, RoutedEventArgs e)
@@ -710,7 +883,7 @@ public partial class MainWindow : Window
     {
         SettingsTgStatus.Visibility = Visibility.Visible;
         await FindChatIdAsync(
-            SettingsTgTokenBox.Text.Trim(),
+            SettingsTgTokenBox.Password.Trim(),
             SettingsTgUsernameBox.Text.Trim().TrimStart('@'),
             SettingsTgStatus, TelegramValidatedBadge, FindChatIdBtn,
             chatId => SettingsTgChatIdBox.Text = chatId);
@@ -721,8 +894,8 @@ public partial class MainWindow : Window
         string id = SettingsTgChatIdBox.Text.Trim();
         if (string.IsNullOrEmpty(id)) return;
         _config.TelegramChatId = id;
-        if (!string.IsNullOrEmpty(SettingsTgTokenBox.Text.Trim()))
-            _config.TelegramBotToken = SettingsTgTokenBox.Text.Trim();
+        if (!string.IsNullOrEmpty(SettingsTgTokenBox.Password.Trim()))
+            _config.TelegramBotToken = SettingsTgTokenBox.Password.Trim();
         if (!string.IsNullOrEmpty(SettingsTgUsernameBox.Text.Trim()))
             _config.TelegramUsername = SettingsTgUsernameBox.Text.Trim().TrimStart('@');
         _config.Save();

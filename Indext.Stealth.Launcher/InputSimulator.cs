@@ -29,6 +29,11 @@ namespace Indext.Stealth.Launcher
 
         private static readonly Random _rnd = new Random();
 
+        public void MoveTo(int x, int y)
+        {
+            MoveMouseSmoothly(x, y);
+        }
+
         public void ClickAt(int x, int y)
         {
             MoveMouseSmoothly(x, y);

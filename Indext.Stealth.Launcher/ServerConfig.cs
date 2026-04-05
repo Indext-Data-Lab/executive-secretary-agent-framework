@@ -90,11 +90,27 @@ namespace Indext.Stealth.Launcher
         [JsonPropertyName("myPrompt")]
         public string MyPrompt { get; set; } = "weather in serbia";
 
+        /// <summary>Active dashboard tab: browser | indeed | linkedin</summary>
+        [JsonPropertyName("dashboardTab")]
+        public string DashboardTab { get; set; } = "browser";
+
+        [JsonPropertyName("promptIndeed")]
+        public string PromptIndeed { get; set; } = "";
+
+        [JsonPropertyName("promptLinkedin")]
+        public string PromptLinkedin { get; set; } = "";
+
         [JsonPropertyName("domSelector")]
         public string? DomSelector { get; set; }
 
         [JsonPropertyName("domMaxElements")]
-        public int DomMaxElements { get; set; } = 1200;
+        public int DomMaxElements { get; set; } = 800;
+
+        /// <summary>
+        /// When true, /list appends href for link elements; when false, href lines are omitted.
+        /// </summary>
+        [JsonPropertyName("domListIncludeHref")]
+        public bool DomListIncludeHref { get; set; } = false;
 
         /// <summary>
         /// Parsed listen port from Prefix (e.g. "http://*:5050/" -> 5050).

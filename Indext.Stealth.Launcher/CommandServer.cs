@@ -202,9 +202,19 @@ namespace Indext.Stealth.Launcher
 
                 if (path.EndsWith("/mydata"))
                 {
+                    string tab = string.IsNullOrWhiteSpace(_config.DashboardTab) ? "browser" : _config.DashboardTab.Trim();
+                    if (tab != "browser" && tab != "indeed" && tab != "linkedin")
+                        tab = "browser";
+                    string prompt = tab switch
+                    {
+                        "indeed" => _config.PromptIndeed ?? "",
+                        "linkedin" => _config.PromptLinkedin ?? "",
+                        _ => _config.MyPrompt ?? ""
+                    };
                     var obj = new
                     {
-                        prompt   = _config.MyPrompt      ?? "",
+                        tab,
+                        prompt,
                         tgchatid = _config.TelegramChatId ?? ""
                     };
                     string json = System.Text.Json.JsonSerializer.Serialize(obj,
@@ -227,12 +237,12 @@ namespace Indext.Stealth.Launcher
                         "  /search-url     — navigate to URL or search. Parameters: url= or q= (Google search). Requires CDP");
                     help.AppendLine(
                         "  /status         — server status (JSON: running, uptime_seconds, msedge_running, cdp_working, cdp_port)");
-                    help.AppendLine("  /mydata         — current saved prompt and tgchatid (JSON: { \"prompt\": \"...\", \"tgchatid\": \"...\" })");
+                    help.AppendLine("  /mydata         — JSON: tab, prompt (current tab only), tgchatid");
                     help.AppendLine("  /help           — this list of commands");
                     help.AppendLine("  /shutdown       — graceful shutdown");
                     help.AppendLine();
                     help.AppendLine(
-                        "Actions (query): ?x=100&y=200 — click; ?action=type&text=Hello — type; ?action=key&text=ENTER — key; ?action=scroll&amount=-120 — scroll");
+                        "Actions (query): ?x=100&y=200 — click; ?action=type&text=Hello — type; ?action=key&text=ENTER — key; ?action=scroll&amount=-120 — scroll; ?action=scroll&x=640&y=420&amount=-120 — move then scroll (e.g. GET http://127.0.0.1:5050/?action=scroll&x=640&y=420&amount=-120)");
                     await SendTextResponse(response, help.ToString());
                     return;
                 }
@@ -256,7 +266,7 @@ namespace Indext.Stealth.Launcher
                         (url, title) = await DomAnalyzer.GetCurrentPageInfoAsync(_config.CdpPort);
                         try
                         {
-                            var domList = await DomAnalyzer.GetDomElementListAsync(_config.CdpPort, selector: _config.DomSelector, maxElements: _config.DomMaxElements);
+                            var domList = await DomAnalyzer.GetDomElementListAsync(_config.CdpPort, selector: _config.DomSelector, maxElements: _config.DomMaxElements, includeHref: _config.DomListIncludeHref);
                             if (!string.IsNullOrEmpty(domList)) domBlock = domList;
                         }
                         catch (TypeInitializationException)
@@ -331,7 +341,7 @@ namespace Indext.Stealth.Launcher
                         }
 
                         list.AppendLine();
-                        list.AppendLine("LEGEND: i=input, ta=textarea, b=button, c=cell, v:1=visible, v:0=hidden");
+                        list.AppendLine("LEGEND: i=input, ta=textarea, b=button, c=cell, v:1=center in viewport, v:0=center outside viewport");
                         await SendTextResponse(response, list.ToString());
                     }
                     else
@@ -387,7 +397,7 @@ namespace Indext.Stealth.Launcher
                         list.AppendLine();
                         if (!string.IsNullOrEmpty(screenSizeLine))
                             list.AppendLine(screenSizeLine);
-                        list.AppendLine("LEGEND: i=input, ta=textarea, b=button, c=cell, v:1=visible, v:0=hidden");
+                        list.AppendLine("LEGEND: i=input, ta=textarea, b=button, c=cell, v:1=center in viewport, v:0=center outside viewport");
                         await SendTextResponse(response, list.ToString());
                     }
                 }
@@ -557,6 +567,16 @@ namespace Indext.Stealth.Launcher
                         _actor.ClickAt(finalX, finalY);
                         await Task.Delay(500);
                         _actor.TypeText(text);
+                    }
+                    else if (action == "scroll")
+                    {
+                        string? amountRaw = request.QueryString?["amount"] ?? text;
+                        if (!string.IsNullOrEmpty(amountRaw) && int.TryParse(amountRaw, out int scrollAmount))
+                        {
+                            _actor.MoveTo(finalX, finalY);
+                            await Task.Delay(80);
+                            _actor.Scroll(scrollAmount);
+                        }
                     }
                     else
                     {

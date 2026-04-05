@@ -2,9 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Indext Stealth Launcher"
-        Height="620"
+        Height="660"
         Width="820"
-        MinHeight="580"
+        MinHeight="600"
         FontFamily="Segoe UI"
         WindowStartupLocation="CenterScreen"
         Background="White">
@@ -22,9 +22,13 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="4"
+                                Cursor="{TemplateBinding Cursor}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              Margin="{TemplateBinding Padding}"/>
+                                              Margin="{TemplateBinding Padding}"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -33,6 +37,7 @@
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="Background" Value="#C8C8C8"/>
                                 <Setter Property="Foreground" Value="#888"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -72,11 +77,15 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Cursor="{TemplateBinding Cursor}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              Margin="{TemplateBinding Padding}"/>
+                                              Margin="{TemplateBinding Padding}"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -85,6 +94,7 @@
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="#CCC"/>
                                 <Setter Property="Foreground" Value="#CCC"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -103,7 +113,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="4"
+                                Cursor="{TemplateBinding Cursor}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                               Margin="{TemplateBinding Padding}"/>
                         </Border>
@@ -132,9 +145,12 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Cursor="{TemplateBinding Cursor}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -201,6 +217,159 @@
             <Setter Property="Margin" Value="0,12,0,4"/>
         </Style>
 
+        <!-- Settings: visible box outline in unchecked state (default WPF chrome can look like plain text) -->
+        <Style x:Key="SettingsCheckBox" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#333"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal">
+                            <Border x:Name="Box"
+                                    Width="16" Height="16"
+                                    CornerRadius="2"
+                                    BorderBrush="#888888"
+                                    BorderThickness="1"
+                                    Background="White"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,8,0">
+                                <Grid>
+                                    <Path x:Name="CheckMark"
+                                          Data="M 1.5 7.5 L 5 11 L 11 3"
+                                          Stroke="#0078D7"
+                                          StrokeThickness="1.8"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Fill="Transparent"
+                                          Visibility="Collapsed"
+                                          Margin="1"/>
+                                </Grid>
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#0078D7"/>
+                                <Setter TargetName="Box" Property="Background" Value="#EEF5FC"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Dashboard TabControl: explicit text colors (default theme can make tab headers unreadable) -->
+        <Style x:Key="DashboardTabItem" TargetType="TabItem">
+            <Setter Property="Foreground" Value="#37474F"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="14,11"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="TabBd"
+                                Background="{TemplateBinding Background}"
+                                BorderThickness="0,0,0,3"
+                                BorderBrush="Transparent"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True"
+                                Cursor="{TemplateBinding Cursor}">
+                            <ContentPresenter x:Name="HeaderSite"
+                                              ContentSource="Header"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TabBd" Property="Background" Value="#E3F2FD"/>
+                                <Setter Property="Foreground" Value="#0277BD"/>
+                                <Setter TargetName="TabBd" Property="BorderBrush" Value="#0277BD"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsSelected" Value="False"/>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="TabBd" Property="Background" Value="#F5F7FA"/>
+                                <Setter Property="Foreground" Value="#263238"/>
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DashboardTabControlStyle" TargetType="TabControl">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#CFD8DC"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource DashboardTabItem}"/>
+        </Style>
+
+        <!-- Save prompt: disabled = readable gray; enabled = blue + white label -->
+        <Style x:Key="SavePromptButtonStyle" TargetType="Button">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="46"/>
+            <Setter Property="MinHeight" Value="46"/>
+            <Setter Property="Padding" Value="20,12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#90A4AE"/>
+            <Setter Property="Background" Value="#ECEFF1"/>
+            <Setter Property="BorderBrush" Value="#CFD8DC"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="SaveBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}"
+                                Cursor="{TemplateBinding Cursor}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="#90A4AE"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                                <Setter TargetName="SaveBd" Property="Background" Value="#ECEFF1"/>
+                                <Setter TargetName="SaveBd" Property="BorderBrush" Value="#CFD8DC"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="True">
+                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter TargetName="SaveBd" Property="Background" Value="#0078D7"/>
+                                <Setter TargetName="SaveBd" Property="BorderBrush" Value="#0078D7"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsEnabled" Value="True"/>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="SaveBd" Property="Background" Value="#006CC1"/>
+                                <Setter TargetName="SaveBd" Property="BorderBrush" Value="#006CC1"/>
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Log list item -->
         <Style x:Key="LogListBox" TargetType="ListBox">
             <Setter Property="Background" Value="#1A1A1A"/>
@@ -252,7 +421,7 @@
                     <TextBlock Text="Indext Stealth Agent"
                                FontSize="18" FontWeight="Bold" Foreground="#111"/>
                     <TextBlock x:Name="StepSubtitleText"
-                               FontSize="11" Foreground="#888" Margin="0,2,0,0"/>
+                               FontSize="11" Foreground="#888" Margin="0,4,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -391,13 +560,19 @@
                 <StackPanel x:Name="Step4Telegram" Visibility="Collapsed">
                     <TextBlock Text="Connect Telegram Bot"
                                FontSize="16" FontWeight="SemiBold" Foreground="#111"/>
-                    <TextBlock Text="Optional — connect your bot so the agent can send you results. You can skip."
+                    <TextBlock Text="Optional — connect your bot so the agent can send you results. You can it."
                                FontSize="13" Foreground="#666" Margin="0,6,0,16" TextWrapping="Wrap"/>
 
                     <TextBlock Text="Bot Token (from @BotFather)" Style="{StaticResource InputLabel}"/>
-                    <TextBox x:Name="TelegramBotTokenBox" Style="{StaticResource InputBox}" Height="34"/>
+                    <PasswordBox x:Name="TelegramBotTokenBox"
+                                 Height="34" FontSize="13"
+                                 BorderBrush="#AAAAAA" BorderThickness="1"
+                                 Background="White" Foreground="#222"
+                                 Padding="8,0"/>
+                    <TextBlock Text="Format: 123456789:AAFxxxxxxx-xxxxxxxxxxxxxxxxxxxxxx"
+                               FontSize="11" Foreground="#999" Margin="0,3,0,8"/>
 
-                    <TextBlock Text="Your Telegram username (without @)" Style="{StaticResource InputLabel}"/>
+                    <TextBlock Text="Your Telegram username" Style="{StaticResource InputLabel}"/>
                     <TextBox x:Name="TelegramUsernameBox" Style="{StaticResource InputBox}" Height="34"/>
 
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
@@ -424,12 +599,16 @@
                         <Separator Grid.Column="2" VerticalAlignment="Center"/>
                     </Grid>
 
-                    <TextBlock Text="Telegram Chat ID (paste directly if you know it)"
-                               Style="{StaticResource InputLabel}"/>
+                    <TextBlock Text="Telegram Chat ID" Style="{StaticResource InputLabel}"/>
                     <TextBox x:Name="TelegramChatIdBox" Style="{StaticResource InputBox}" Height="34"
                              ToolTip="You can enter the chat ID manually instead of using Find Chat ID"
                              LostFocus="TelegramChatIdBox_LostFocus"
                              KeyDown="TelegramChatIdBox_KeyDown"/>
+                    <TextBlock FontSize="11" Foreground="#999" Margin="0,3,0,0" TextWrapping="Wrap">
+                        <Run Text="To find your Chat ID manually, start a chat with "/>
+                        <Run Text="@userinfobot" FontWeight="SemiBold"/>
+                        <Run Text=" on Telegram — it will reply with your numeric ID."/>
+                    </TextBlock>
                 </StackPanel>
 
                 <!-- ─── STEP 4: Export ─── -->
@@ -547,66 +726,104 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- ── My Prompt ── -->
-                    <Border Grid.Row="1" Margin="0,12,0,0">
+                    <!-- ── Prompt tabs (below status cards) ── -->
+                    <Border Grid.Row="1" Margin="0,14,0,0"
+                            Background="#FAFBFC"
+                            BorderBrush="#E1E6ED"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="16,14,16,16">
                         <StackPanel>
-                            <Grid Margin="0,0,0,5">
-                                <TextBlock Text="My Prompt"
-                                           FontSize="12" FontWeight="SemiBold" Foreground="#555"
-                                           VerticalAlignment="Center"/>
-                                <Button x:Name="SavePromptBtn"
-                                        Content="Save"
-                                        HorizontalAlignment="Right"
-                                        Width="80" Height="26"
-                                        IsEnabled="False"
-                                        Click="SavePromptBtn_Click">
-                                    <Button.Style>
-                                        <Style TargetType="Button">
-                                            <Setter Property="Background" Value="#C8C8C8"/>
-                                            <Setter Property="Foreground" Value="#888"/>
-                                            <Setter Property="BorderThickness" Value="0"/>
-                                            <Setter Property="FontSize" Value="12"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                            <Setter Property="Cursor" Value="Arrow"/>
-                                            <Setter Property="Template">
-                                                <Setter.Value>
-                                                    <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                                                CornerRadius="4">
-                                                            <ContentPresenter HorizontalAlignment="Center"
-                                                                              VerticalAlignment="Center"
-                                                                              Margin="10,0"/>
-                                                        </Border>
-                                                        <ControlTemplate.Triggers>
-                                                            <Trigger Property="IsEnabled" Value="True">
-                                                                <Setter TargetName="Bd" Property="Background" Value="#0078D7"/>
-                                                                <Setter Property="Foreground" Value="White"/>
-                                                                <Setter Property="Cursor" Value="Hand"/>
-                                                            </Trigger>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="Bd" Property="Background" Value="#006CC1"/>
-                                                            </Trigger>
-                                                        </ControlTemplate.Triggers>
-                                                    </ControlTemplate>
-                                                </Setter.Value>
-                                            </Setter>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                            </Grid>
-                            <TextBox x:Name="PromptTextBox"
-                                     AcceptsReturn="True"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto"
-                                     Height="90"
-                                     FontSize="12"
-                                     Foreground="#222"
-                                     Background="White"
-                                     BorderBrush="#AAAAAA"
-                                     BorderThickness="1"
-                                     Padding="8,6"
-                                     VerticalContentAlignment="Top"
-                                     TextChanged="PromptTextBox_TextChanged"/>
+                            <TextBlock Text="Task prompts"
+                                       FontSize="14" FontWeight="SemiBold" Foreground="#1E293B"/>
+                            <TextBlock Text="Pick a workflow tab, edit the field, then save."
+                                       FontSize="11" Foreground="#64748B" Margin="0,2,0,12"/>
+                            <TabControl x:Name="DashboardTabControl"
+                                        Style="{StaticResource DashboardTabControlStyle}"
+                                        SelectionChanged="DashboardTabControl_SelectionChanged"
+                                        FontSize="12"
+                                        MinHeight="200">
+                                <TabItem Header="Browser">
+                                    <StackPanel Margin="8,10,8,10">
+                                        <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1"
+                                                CornerRadius="8" Padding="10,8" Margin="0,0,0,10">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border VerticalAlignment="Top" Margin="0,0,10,0" Padding="6,2"
+                                                        CornerRadius="4" BorderThickness="1"
+                                                        BorderBrush="#FFB74D" Background="#FFF8E1">
+                                                    <TextBlock Text="BETA" FontSize="9" FontWeight="Bold" Foreground="#E65100"/>
+                                                </Border>
+                                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#475569" LineHeight="18"
+                                                           Text="Describe what you want the browser to do. The agent interprets your instructions and drives Microsoft Edge to complete the task."/>
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBox x:Name="PromptBrowserBox"
+                                                 AcceptsReturn="True"
+                                                 TextWrapping="Wrap"
+                                                 VerticalScrollBarVisibility="Auto"
+                                                 Height="92"
+                                                 FontSize="12"
+                                                 Foreground="#222"
+                                                 Background="White"
+                                                 BorderBrush="#CBD5E1"
+                                                 BorderThickness="1"
+                                                 Padding="10,8"
+                                                 VerticalContentAlignment="Top"
+                                                 TextChanged="DashboardPromptBox_TextChanged"/>
+                                    </StackPanel>
+                                </TabItem>
+                                <TabItem Header="Indeed Scraper">
+                                    <StackPanel Margin="8,10,8,10">
+                                        <TextBlock Text="Position (job title)"
+                                                   FontSize="12" FontWeight="SemiBold" Foreground="#334155"/>
+                                        <TextBlock Text="Examples: Software Engineer, Registered Nurse, Project Manager, Customer Support Specialist"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="11" Foreground="#94A3B8" Margin="0,4,0,8"/>
+                                        <TextBox x:Name="PromptIndeedBox"
+                                                 AcceptsReturn="True"
+                                                 TextWrapping="Wrap"
+                                                 VerticalScrollBarVisibility="Auto"
+                                                 Height="92"
+                                                 FontSize="12"
+                                                 Foreground="#222"
+                                                 Background="White"
+                                                 BorderBrush="#CBD5E1"
+                                                 BorderThickness="1"
+                                                 Padding="10,8"
+                                                 VerticalContentAlignment="Top"
+                                                 TextChanged="DashboardPromptBox_TextChanged"/>
+                                    </StackPanel>
+                                </TabItem>
+                                <TabItem Header="Linkedin Scraper">
+                                    <StackPanel Margin="8,10,8,10">
+                                        <TextBlock Text="Agency name or participants"
+                                                   FontSize="12" FontWeight="SemiBold" Foreground="#334155"/>
+                                        <TextBlock Text="Examples: Acme Recruiting Ltd., Jane Doe, John Smith &amp; Team Alpha"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="11" Foreground="#94A3B8" Margin="0,4,0,8"/>
+                                        <TextBox x:Name="PromptLinkedinBox"
+                                                 AcceptsReturn="True"
+                                                 TextWrapping="Wrap"
+                                                 VerticalScrollBarVisibility="Auto"
+                                                 Height="92"
+                                                 FontSize="12"
+                                                 Foreground="#222"
+                                                 Background="White"
+                                                 BorderBrush="#CBD5E1"
+                                                 BorderThickness="1"
+                                                 Padding="10,8"
+                                                 VerticalContentAlignment="Top"
+                                                 TextChanged="DashboardPromptBox_TextChanged"/>
+                                    </StackPanel>
+                                </TabItem>
+                            </TabControl>
+                            <Button x:Name="SavePromptBtn"
+                                    Content="Save changes"
+                                    Style="{StaticResource SavePromptButtonStyle}"
+                                    HorizontalAlignment="Stretch"
+                                    Margin="0,14,0,0"
+                                    IsEnabled="False"
+                                    Click="SavePromptBtn_Click"/>
                         </StackPanel>
                     </Border>
 
@@ -650,9 +867,15 @@
                     <Separator Margin="0,16,0,16"/>
 
                     <TextBlock Text="Telegram Bot Token" Style="{StaticResource InputLabel}"/>
-                    <TextBox x:Name="SettingsTgTokenBox" Style="{StaticResource InputBox}" Height="34"/>
+                    <PasswordBox x:Name="SettingsTgTokenBox"
+                                 Height="34" FontSize="13"
+                                 BorderBrush="#AAAAAA" BorderThickness="1"
+                                 Background="White" Foreground="#222"
+                                 Padding="8,0"/>
+                    <TextBlock Text="Format: 123456789:AAFxxxxxxx-xxxxxxxxxxxxxxxxxxxxxx"
+                               FontSize="11" Foreground="#999" Margin="0,3,0,8"/>
 
-                    <TextBlock Text="Your username (without @)" Style="{StaticResource InputLabel}"/>
+                    <TextBlock Text="Your Telegram username" Style="{StaticResource InputLabel}"/>
                     <TextBox x:Name="SettingsTgUsernameBox" Style="{StaticResource InputBox}" Height="34"/>
 
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -666,6 +889,11 @@
 
                     <TextBlock Text="Telegram Chat ID" Style="{StaticResource InputLabel}"/>
                     <TextBox x:Name="SettingsTgChatIdBox" Style="{StaticResource InputBox}" Height="34"/>
+                    <TextBlock FontSize="11" Foreground="#999" Margin="0,3,0,4" TextWrapping="Wrap">
+                        <Run Text="To find your Chat ID manually, start a chat with "/>
+                        <Run Text="@userinfobot" FontWeight="SemiBold"/>
+                        <Run Text=" on Telegram."/>
+                    </TextBlock>
                     <Button Content="Save Chat ID"
                             Style="{StaticResource GhostBtn}"
                             Width="130" Height="30"
@@ -713,6 +941,13 @@
                         <TextBlock x:Name="SettingsMaxElementsStatus"
                                    FontSize="11" VerticalAlignment="Center"
                                    Margin="10,0,0,0" Visibility="Collapsed"/>
+                        <CheckBox x:Name="SettingsDomListIncludeHrefCheck"
+                                  Style="{StaticResource SettingsCheckBox}"
+                                  Content="Include href in /list"
+                                  VerticalAlignment="Center"
+                                  Margin="14,0,0,0"
+                                  Checked="SettingsDomListIncludeHref_Changed"
+                                  Unchecked="SettingsDomListIncludeHref_Changed"/>
                     </StackPanel>
 
                     <Separator Margin="0,16,0,16"/>

@@ -46,8 +46,11 @@ class PixelChecker:
 
         tk.Button(self.root, text="🎯 Показать обе цели", command=self.show_pixels, bg="#f0f0f0").pack(pady=5)
 
-        tk.Button(self.root, text="📐 Overlay from /list", command=self.show_dom_overlay, bg="#e0f7ff").pack(pady=5)
-        tk.Label(self.root, text="Red = Physical (Raw)\nBlue = Windows (Scaled)\nGreen boxes = DOM elements", font=("Arial", 8), fg="gray").pack()
+        row_dom = tk.Frame(self.root)
+        row_dom.pack(pady=5)
+        tk.Button(row_dom, text="📐 Overlay from /list", command=self.show_dom_overlay, bg="#e0f7ff").pack(side="left", padx=(0, 6))
+        tk.Button(row_dom, text="🧹 Очистить оверлей", command=self.clear_dom_overlay, bg="#ffe0e0").pack(side="left")
+        tk.Label(self.root, text="Red = Physical (Raw)\nBlue = Windows (Scaled)\nGreen = v:1 (center in view), Red = v:0 (center outside viewport)", font=("Arial", 8), fg="gray").pack()
 
         self.markers = []
 
@@ -187,6 +190,14 @@ class PixelChecker:
             if w <= 0 or h <= 0:
                 continue
 
+            visible = True
+            if coord_index + 2 < len(parts):
+                vp = parts[coord_index + 2].strip()
+                if vp == "v:0":
+                    visible = False
+                elif vp == "v:1":
+                    visible = True
+
             elements.append(
                 {
                     "name": name,
@@ -194,10 +205,26 @@ class PixelChecker:
                     "cy": cy,
                     "w": w,
                     "h": h,
+                    "visible": visible,
                 }
             )
 
         return elements
+
+    def clear_dom_overlay(self):
+        if self.overlay_label is not None:
+            try:
+                self.overlay_label.place_forget()
+            except Exception:
+                pass
+        if self.overlay is not None:
+            try:
+                self.overlay.destroy()
+            except Exception:
+                pass
+        self.overlay = None
+        self.overlay_canvas = None
+        self.overlay_items = {}
 
     def show_dom_overlay(self):
         dom_elements = self.fetch_dom_elements()
@@ -236,16 +263,20 @@ class PixelChecker:
             x1 = cx_raw + w_raw / 2.0
             y1 = cy_raw + h_raw / 2.0
 
+            vis = el.get("visible", True)
+            box_color = "#00ff00" if vis else "#ff0000"
+            cross_color = "#ff00ff" if vis else "#ff0000"
+
             rect_id = self.overlay_canvas.create_rectangle(
-                x0, y0, x1, y1, outline="#00ff00", width=1
+                x0, y0, x1, y1, outline=box_color, width=2 if not vis else 1
             )
 
             # center crosshair
             self.overlay_canvas.create_line(
-                cx_raw - 4, cy_raw, cx_raw + 4, cy_raw, fill="#ff00ff", width=1
+                cx_raw - 4, cy_raw, cx_raw + 4, cy_raw, fill=cross_color, width=1
             )
             self.overlay_canvas.create_line(
-                cx_raw, cy_raw - 4, cx_raw, cy_raw + 4, fill="#ff00ff", width=1
+                cx_raw, cy_raw - 4, cx_raw, cy_raw + 4, fill=cross_color, width=1
             )
 
             self.overlay_items[rect_id] = {

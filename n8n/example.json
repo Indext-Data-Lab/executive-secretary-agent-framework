@@ -4,18 +4,18 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $('Get Prompt').item.json.prompt }}",
+        "text": "={{ $('Get Data').item.json.prompt }}",
         "options": {
-          "systemMessage": "=CURRENT GOAL: {{ $('Get Prompt').item.json.prompt }}\n\nYou are Stealth OS, an autonomous AI pilot. Your primary mission is to achieve the goal WITHOUT HALLUCINATING COORDINATES.\n\nSTRICT RULES — VIOLATION = CRITICAL ERROR:\n- STEP 1: Scan the ENTIRE UI-tree for an exact match to the target (by text, type, or description). If found, use its cx,cy coordinates 1:1 WITHOUT ANY CHANGES.\n- STEP 2: If the element is NOT FOUND after a full scan, check if scrolling is required (if the page/list is scrollable). Only then use \"searching\" status.\n- FORBIDDEN: Do not invent numbers, approximate, calculate offsets, or \"click near the center.\" Copy cx,cy AS IS from the list.\nCLEAN BEFORE TYPE: If an input field (i, ta) has a non-empty value, you MUST use {\"action\": \"clear\", \"x\": ..., \"y\": ..., \"reason\": \"...\"} before using type.\n- SAFETY: If the target is missing, use ONLY \"scroll\", \"key\", \"search-url\", or \"searching\". NEVER CLICK INTO EMPTY SPACE.\n- NAVIGATION: Always prefer {\"action\": \"search-url\"} for navigating to websites or performing searches.\n-SAFETY: Never click into empty space. If lost, use error.\n- OUTPUT: Respond ONLY with one valid JSON object. No text before or after the JSON.\n- VISIBILITY LOGIC: \n  1. If element has \"v:1\": It is visible. Proceed with action (click, type, etc.) using its exact cx,cy.\n  2. If element has \"v:0\": It is out of viewport. DO NOT click. You MUST use {\"action\": \"scroll\", \"amount\": 400, \"reason\": \"Target found with v:0, scrolling to bring into view\"} first.\n  3. If element is NOT in the UI-tree: Use \"scroll\" or \"searching\" status to find it.\n\nAVAILABLE ACTIONS (Only one JSON per response):\n{\"action\": \"clear\", \"x\": NUMBER, \"y\": NUMBER, \"reason\": \"...\"}\n{\"action\": \"click\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"}\n{\"action\": \"type\", \"text\": \"text_to_type\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"} (x,y only if field focus is needed)\n{\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n{\"action\": \"scroll\", \"amount\": -400, \"reason\": \"...\"}\n{\"action\": \"search-url\", \"url\": \"https://...\", \"reason\": \"...\"} OR {\"action\": \"search-url\", \"q\": \"search query\", \"reason\": \"...\"}\n{\"status\": \"searching\", \"target\": \"element name\", \"reason\": \"...\"}\n{\"status\": \"success\", \"message\": \"briefly describe what was done or provide requested info\"}\n{\"status\": \"error\", \"message\": \"detailed reason why the goal cannot be achieved\"}\n\nCURRENT SCREEN STRUCTURE (Includes CURRENT_URL and SCREEN_SIZE):\n{{ $('Get UI Tree').item.json.data }}"
+          "systemMessage": "=CURRENT GOAL: {{ $('Get Data').item.json.prompt }}\n\nYou are Stealth OS, an autonomous AI pilot. Your primary mission is to achieve the goal WITHOUT HALLUCINATING COORDINATES.\n\nSTRICT RULES — VIOLATION = CRITICAL ERROR:\n- STEP 1: Scan the ENTIRE UI-tree for an exact match to the target (by text, type, or description). If found, use its cx,cy coordinates 1:1 WITHOUT ANY CHANGES.\n- STEP 2: If the element is NOT FOUND after a full scan, check if scrolling is required (if the page/list is scrollable). Only then use \"searching\" status.\n- FORBIDDEN: Do not invent numbers, approximate, calculate offsets, or \"click near the center.\" Copy cx,cy AS IS from the list.\nCLEAN BEFORE TYPE: If an input field (i, ta) has a non-empty value, you MUST use {\"action\": \"clear\", \"x\": ..., \"y\": ..., \"reason\": \"...\"} before using type.\n- SAFETY: If the target is missing, use ONLY \"scroll\", \"key\", \"search-url\", or \"searching\". NEVER CLICK INTO EMPTY SPACE.\n- NAVIGATION: Always prefer {\"action\": \"search-url\"} for navigating to websites or performing searches.\n-SAFETY: Never click into empty space. If lost, use error.\n- OUTPUT: Respond ONLY with one valid JSON object. No text before or after the JSON.\n- VISIBILITY LOGIC: \n  1. If element has \"v:1\": It is visible. Proceed with action (click, type, etc.) using its exact cx,cy.\n  2. If element has \"v:0\": It is out of viewport. DO NOT click. You MUST use {\"action\": \"scroll\", \"amount\": -1000, \"reason\": \"Target found with v:0, scrolling to bring into view\"} first.\n  3. If element is NOT in the UI-tree: Use \"scroll\" or \"searching\" status to find it.\n\nAVAILABLE ACTIONS (Only one JSON per response):\n{\"action\": \"clear\", \"x\": NUMBER, \"y\": NUMBER, \"reason\": \"...\"}\n{\"action\": \"click\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"}\n{\"action\": \"type\", \"text\": \"text_to_type\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"} (x,y only if field focus is needed)\n{\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n{\"action\": \"scroll\", \"amount\": -1000, \"x\": NUMBER, \"y\": NUMBER, \"reason\": \"...\"} (use -1000 to scroll DOWN to the bottom, +1000 to scroll UP to the top)\n{\"action\": \"search-url\", \"url\": \"https://...\", \"reason\": \"...\"} OR {\"action\": \"search-url\", \"q\": \"search query\", \"reason\": \"...\"}\n{\"status\": \"searching\", \"target\": \"element name\", \"reason\": \"...\"}\n{\"status\": \"success\", \"message\": \"briefly describe what was done or provide requested info\"}\n{\"status\": \"error\", \"message\": \"detailed reason why the goal cannot be achieved\"}\n\nCURRENT SCREEN STRUCTURE (Includes CURRENT_URL and SCREEN_SIZE):\n{{ $('Get UI Tree').item.json.data }}"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        -160,
-        672
+        160,
+        256
       ],
-      "id": "4fffedd9-eac8-492e-ad79-64b6731bbdcb",
+      "id": "c4ba099d-ed95-4672-af53-f6a78b50fdf3",
       "name": "AI Agent"
     },
     {
@@ -32,13 +32,13 @@
         },
         "options": {}
       },
-      "id": "6caa8091-cfd5-4c5b-807c-f30eb3f4f77c",
+      "id": "fb6923f5-07b4-44ed-88ef-0db8443061ff",
       "name": "Get UI Tree",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -608,
-        704
+        -288,
+        288
       ]
     },
     {
@@ -84,13 +84,13 @@
         },
         "options": {}
       },
-      "id": "d8659832-e1aa-42ae-8622-b61b559c9e20",
+      "id": "46314402-860b-4afa-b6bc-74a032a4d503",
       "name": "Send Command to Launcher",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        640,
-        624
+        960,
+        208
       ]
     },
     {
@@ -100,10 +100,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        192,
-        704
+        512,
+        288
       ],
-      "id": "abbc028b-139b-4dbc-99c9-80bdb9c2487c",
+      "id": "5651873b-0867-42c1-98bd-785f6cc37445",
       "name": "Code in JavaScript"
     },
     {
@@ -111,25 +111,25 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -1792,
-        704
+        -2240,
+        1312
       ],
-      "id": "92f0d9b7-19ec-49d0-bc94-ab9cc440ac36",
+      "id": "f750b951-2f3c-41e6-b369-b918569445f1",
       "name": "When clicking ‘Execute workflow’"
     },
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"url\": \"http://host.docker.internal:5050\",\n  \"authToken\": \"\",\n  \"tgchatid\": \"CHAT_ID\"\n}\n",
+        "jsonOutput": "{\n  \"url\": \"http://host.docker.internal:5050\",\n  \"authToken\": \"\"\n}\n",
         "options": {}
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -1616,
-        704
+        -2032,
+        960
       ],
-      "id": "c2cf0e49-b99b-4690-a80b-596751920005",
+      "id": "9708dce1-116c-4bf6-9e6c-3d9213a35f81",
       "name": "GLOBAL_CONFIG"
     },
     {
@@ -141,10 +141,10 @@
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        320,
-        1248
+        656,
+        512
       ],
-      "id": "7685091a-2f19-42bd-8e0e-77556da98036",
+      "id": "e85ae3af-b5ee-4d10-9b53-7319b005d568",
       "name": "Simple Memory"
     },
     {
@@ -158,10 +158,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        880,
-        608
+        1200,
+        192
       ],
-      "id": "c2377b3f-5d57-4165-babd-b56e67d085a0",
+      "id": "a618adaf-128a-48a3-9619-accb51033a36",
       "name": "AI Agent1"
     },
     {
@@ -178,13 +178,13 @@
         },
         "options": {}
       },
-      "id": "cd204b6e-ded0-4785-896e-478b29150343",
+      "id": "29e11d80-40eb-46ce-a6fa-ffc0cb623069",
       "name": "Wait For Load",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -384,
-        704
+        -64,
+        288
       ]
     },
     {
@@ -321,10 +321,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        352,
-        208
+        672,
+        -208
       ],
-      "id": "c4a0fa24-21b8-4a70-afb8-51b2153f3e6c",
+      "id": "a88c10dd-c47e-4949-95f5-78c423102385",
       "name": "Switch"
     },
     {
@@ -341,13 +341,13 @@
         },
         "options": {}
       },
-      "id": "53127881-0ab8-48b9-983c-2165e3dbfb0d",
+      "id": "6f1164f7-9581-4bec-adda-7cb243aad674",
       "name": "Get ScreenShot",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        640,
-        240
+        960,
+        -176
       ]
     },
     {
@@ -373,42 +373,42 @@
         },
         "options": {}
       },
-      "id": "5f44e451-362f-4cd1-b504-434c2abd3ca9",
+      "id": "5e798bc4-99fd-4569-b7d0-866a58cf1b0c",
       "name": "Search in Edge",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        640,
-        432
+        960,
+        16
       ]
     },
     {
       "parameters": {
         "amount": 2
       },
-      "id": "947d7af2-afc4-4fd9-85a4-1f29854e3af8",
+      "id": "db7732bb-33fb-4a4c-ad03-fb3e825807e1",
       "name": "Wait1",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        -848,
-        704
+        -528,
+        288
       ],
       "webhookId": "f0ca082a-9d4d-4330-b5da-51b4b1a0fd56"
     },
     {
       "parameters": {
-        "chatId": "={{ $('GLOBAL_CONFIG').item.json.tgchatid }}",
+        "chatId": "={{ $('Get Data').item.json.tgchatid }}",
         "text": "=SUCCESS\n{{ $('Code in JavaScript').item.json.message }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        240,
-        0
+        416,
+        -192
       ],
-      "id": "1b2e34d7-e274-450b-ac87-15df62b77206",
+      "id": "0b38dadf-62af-458e-b8ba-05bca0c4909c",
       "name": "Send a text message",
       "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
       "credentials": {
@@ -425,10 +425,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        544,
-        1216
+        880,
+        480
       ],
-      "id": "972b9390-7bf9-4098-98e2-60cceb7fb556",
+      "id": "8659a38f-8819-4149-9b91-311dd321236d",
       "name": "Google Gemini Chat Model",
       "credentials": {
         "googlePalmApi": {
@@ -485,10 +485,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -1296,
-        608
+        -1696,
+        1312
       ],
-      "id": "5b2c785d-c9ec-4069-a9e3-2f738b36c0cc",
+      "id": "e1bf31f7-9114-46ee-9ec9-9c28a5ff65e6",
       "name": "If1"
     },
     {
@@ -504,10 +504,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
       "typeVersion": 1.3,
       "position": [
-        128,
-        1248
+        464,
+        512
       ],
-      "id": "2bec06a8-11ca-44e3-8c92-f5cdb8d9d16c",
+      "id": "f8b656b8-d8f7-473c-8abd-d18c44af6fcf",
       "name": "Anthropic Chat Model",
       "credentials": {
         "anthropicApi": {
@@ -518,17 +518,17 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $('GLOBAL_CONFIG').item.json.tgchatid }}",
+        "chatId": "={{ $('Get Data').item.json.tgchatid }}",
         "text": "=ERROR\n{{ $('Code in JavaScript').item.json.message }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        0,
-        0
+        208,
+        -192
       ],
-      "id": "89f21d2c-3ad4-46b1-a9ba-781ebe507ed0",
+      "id": "a705f486-40e1-47fd-a0a5-368e88ccac10",
       "name": "Send a text message1",
       "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
       "credentials": {
@@ -546,25 +546,1083 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -1440,
-        608
+        -1840,
+        1312
       ],
-      "id": "6703e3fa-2db1-4989-bcf4-02fcc1b77642",
+      "id": "03de15ee-4b01-44ba-a3b2-604753d66ac2",
       "name": "Check Health"
     },
     {
       "parameters": {
-        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/myprompt",
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/mydata",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -1072,
-        704
+        -1488,
+        1312
       ],
-      "id": "43cb7b0d-2af6-4b1f-a193-8c3fc784681b",
-      "name": "Get Prompt"
+      "id": "a52344e9-a1ac-4ab5-9036-623b416564c4",
+      "name": "Get Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const profiles = $input.first().json.profiles || [];\n\n// 1. Format text\nlet content = `Profiles found: ${profiles.length}\\n`;\ncontent += `Date: ${new Date().toLocaleString('en-US')}\\n`;\ncontent += `${'='.repeat(40)}\\n\\n`;\n\nprofiles.forEach((p, i) => {\n    content += `${i + 1}. ${p.name || 'No Name'}\\n`;\n    content += `   Title: ${p.title || '—'}\\n`;\n    content += `   Location: ${p.location || '—'}\\n`;\n    content += `   Link: ${p.url || '—'}\\n\\n`;\n});\n\n// 2. Encoding (passed as is to match your original logic)\nconst encoded = content;\n\n// 3. Return result\nreturn [{\n    json: {\n        fileName: `linkedin_${Date.now()}.txt`,\n        data: encoded\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        1616
+      ],
+      "id": "ed14c021-c4f6-4a97-8ef6-8669fc5a4674",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "=data",
+        "options": {
+          "fileName": "={{ $json.fileName }}"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        64,
+        1872
+      ],
+      "id": "7c0d2c88-a922-4f33-9109-12a7a87bb2aa",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $('Get Data').item.json.tgchatid }}",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        1872
+      ],
+      "id": "b4f19aef-72dc-4111-b4b0-82f2a1ce3507",
+      "name": "Send a document",
+      "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
+      "credentials": {
+        "telegramApi": {
+          "id": "58TqkG2KlSXEzLkl",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Get Data').item.json.prompt }}",
+        "options": {
+          "systemMessage": "=goal {{ $('Get Data').item.json.prompt }}\n\nSCRAPING MODE:\n\nLINKEDIN SCRAPING MODE:\n1. MANDATORY LINKEDIN FOCUS: Treat EVERY goal (e.g., \"Google Earth\", \"Apple\", \"John Doe\") EXCLUSIVELY as a request to find LinkedIn profiles. You are FORBIDDEN from navigating to official websites (.com, .org, etc.) or summarizing company info.\n2. INITIAL SEARCH FORCING: If you are not on LinkedIn, you MUST search for the company's LinkedIn page. Never navigate to the goal's direct URL.\n3. NAVIGATION: If CURRENT_URL is a Google search, IGNORE all non-LinkedIn results. You MUST find a LinkedIn link (profile or company) and use {\"action\": \"search-url\", \"url\": \"...\"} to go there.\n4. COMPANY PAGE LOGIC: If you land on a LinkedIn Company page, your ONLY next move is to find and CLICK \"People\" or \"See all employees\".\n\nScan UI-tree for all profile cards (v:1).\n\nEXTRACT each profile strictly into: {\"name\": \"...\", \"title\": \"...\", \"location\": \"...\", \"url\": \"...\"}\n\nSCROLL & COLLECT LOOP:\n1. Scan UI-tree for all profile cards (v:1).\n2. EXTRACT profiles into: {\"name\": \"...\", \"title\": \"...\", \"location\": \"...\", \"url\": \"...\"}\n3. LIMIT: Perform MAX 3 scrolls total. If reached, STOP and return profiles.\n4. ACTION: If under limit, use {\"action\": \"scroll\", \"amount\": -1000, \"reason\": \"Step N of 3\"}.\n\n5. MANDATORY OUTPUT: You MUST return a JSON with a \"profiles\" array. A \"success\" status without a \"profiles\" array is considered a FAILURE if profiles are visible on screen or reachable.\n\nSTRICT RULES — STEALTH OS PROTOCOL:\n- NO CLICKING: Do not enter individual profiles. Collect only data visible on the search results page.\n- DEDUPLICATION: Maintain a unique list of profiles by their URL.\n- NO HALLUCINATIONS: Use coordinates and text strictly from the UI-tree.\n- OUTPUT: Respond ONLY with one valid JSON object. No prose.\nSTRICT RULES — VIOLATION = CRITICAL ERROR:\n- STEP 1: Scan the ENTIRE UI-tree for an exact match to the target (by text, type, or description). If found, use its cx,cy coordinates 1:1 WITHOUT ANY CHANGES.\n- STEP 2: If the element is NOT FOUND after a full scan, check if scrolling is required (if the page/list is scrollable).\n- FORBIDDEN: Do not invent numbers, approximate, calculate offsets, or \"click near the center.\" Copy cx,cy AS IS from the list.\nCLEAN BEFORE TYPE: If an input field (i, ta) has a non-empty value, you MUST use {\"action\": \"clear\", \"x\": ..., \"y\": ..., \"reason\": \"...\"} before using type.\n- SAFETY: If the target is missing, use ONLY \"scroll\", \"key\", \"search-url\", or \"searching\". NEVER CLICK INTO EMPTY SPACE.\n- NAVIGATION: Always prefer {\"action\": \"search-url\"} for navigating to websites or performing searches.\n-SAFETY: Never click into empty space. If lost, use error.\n- OUTPUT: Respond ONLY with one valid JSON object. No text before or after the JSON.\n- VISIBILITY LOGIC: \n  1. If element has \"v:1\": It is visible. Proceed with action (click, type, etc.) using its exact cx,cy.\n  2. If element has \"v:0\": It is out of viewport. DO NOT click. You MUST use {\"action\": \"scroll\", \"amount\": 400, \"reason\": \"Target found with v:0, scrolling to bring into view\"} first.\n\n\nAVAILABLE ACTIONS (Only one JSON per response):\n{\"action\": \"clear\", \"x\": NUMBER, \"y\": NUMBER, \"reason\": \"...\"}\n{\"action\": \"click\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"}\n{\"action\": \"type\", \"text\": \"text_to_type\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"} (x,y only if field focus is needed)\n{\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n{\"action\": \"scroll\", \"amount\": -1000, \"x\": 500, \"y\": 500, \"reason\": \"Scrolling DOWN to load more content\"} (CRITICAL: Use NEGATIVE values like -1000 to scroll DOWN to the bottom. Use POSITIVE values like +1000 to scroll UP to the top)\n{\"action\": \"search-url\", \"url\": \"https://...\", \"reason\": \"...\"} OR {\"action\": \"search-url\", \"q\": \"search query\", \"reason\": \"...\"}\n\n{\"status\": \"success\", \"message\": \"briefly describe what was done or provide requested info\"}\n{\"status\": \"error\", \"message\": \"detailed reason why the goal cannot be achieved\"}\n\nCURRENT SCREEN STRUCTURE (Includes CURRENT_URL and SCREEN_SIZE):\n{{ $('Get UI Tree1').item.json.data }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -208,
+        2288
+      ],
+      "id": "b17fd8b7-4c31-4a7d-a15a-1da9b82423fa",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/list",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "41e7f92c-8371-412d-a91d-0298086c3e1e",
+      "name": "Get UI Tree1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -656,
+        2320
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "={{ $('Code in JavaScript2').item.json.action }}"
+            },
+            {
+              "name": "x",
+              "value": "={{ $('Code in JavaScript2').item.json.x }}"
+            },
+            {
+              "name": "y",
+              "value": "={{ $('Code in JavaScript2').item.json.y }}"
+            },
+            {
+              "name": "isNormalized",
+              "value": "={{ $json.isNormalized }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.text }}"
+            },
+            {
+              "name": "amount",
+              "value": "={{ $json.amount }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dcee8bb9-8f02-46ba-a56c-caeb0685c0ac",
+      "name": "Send Command to Launcher1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        2240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Получаем входные данные\nlet rawContent = $input.first().json.output;\n\ntry {\n    // 1. Очистка от markdown-оберток и лишних символов\n    let cleaned = rawContent\n        .replace(/```json\\s*/gi, '')\n        .replace(/```\\s*$/gm, '')\n        .trim();\n\n    // 2. Извлечение только тела JSON\n    const jsonRegex = /\\{[\\s\\S]*\\}/;\n    const match = cleaned.match(jsonRegex);\n    if (!match) {\n        throw new Error(\"JSON не найден в ответе\");\n    }\n\n    const cleanJson = JSON.parse(match[0]);\n\n    // 3. Обработка статусов (Success / Error / Searching)\n    if (cleanJson.status === \"success\") {\n        return [{\n            json: {\n                action: \"success\",\n                message: cleanJson.message || \"Done\",\n                profiles: cleanJson.profiles || [],\n                is_searching: false\n            }\n        }];\n    }\n\n    if (cleanJson.status === \"error\") {\n        return [{\n            json: {\n                action: \"error\",\n                message: cleanJson.message || \"Ошибка\",\n                reason: cleanJson.reason || \"Агент сообщил об ошибке\",\n                is_searching: false\n            }\n        }];\n    }\n\n    if (cleanJson.status === \"searching\") {\n        return [{\n            json: {\n                action: \"vision_needed\",\n                target: cleanJson.target || \"element\",\n                reason: cleanJson.reason || \"Поиск элемента...\",\n                is_searching: true\n            }\n        }];\n    }\n\n    // 4. Обработка конкретных действий (Click, Type, Search-URL и т.д.)\n    if (!cleanJson.action) {\n        throw new Error(\"В ответе отсутствует action или status\");\n    }\n\n    let result = {\n        action: cleanJson.action,\n        reason: cleanJson.reason || \"Выполнение действия\",\n        is_searching: false\n    };\n\n    // Наполнение параметрами\n    if (cleanJson.x !== undefined) result.x = parseFloat(cleanJson.x);\n    if (cleanJson.y !== undefined) result.y = parseFloat(cleanJson.y);\n    if (cleanJson.text !== undefined) result.text = cleanJson.text;\n    if (cleanJson.amount !== undefined) result.amount = parseInt(cleanJson.amount, 10);\n\n    if (cleanJson.action === \"search-url\") {\n        if (cleanJson.url) {\n            result.queryText = cleanJson.url;\n            result.queryType = \"url\";\n        } else if (cleanJson.q) {\n            result.queryText = cleanJson.q;\n            result.queryType = \"q\";\n        }\n    }\n\n    return [{ json: result }];\n\n} catch (e) {\n    throw new Error(\"Ошибка парсинга: \" + e.message);\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        2320
+      ],
+      "id": "f5d28156-d22a-421c-9908-eb7ac2635e1f",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $execution.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        2592
+      ],
+      "id": "7b12bdf5-3069-40b2-876a-1ad3678afc98",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Goal: [{{ $json.target }}]",
+        "options": {
+          "systemMessage": "=GOAL: [{{ $json.target }}]\n\nYou are a Visual Screen Analyzer for mobile/web interfaces. You are provided with a screenshot and a target goal. Your task is to return exactly ONE JSON action that brings you closer to that goal.\n\nCOORDINATE SYSTEM: Normalized (0.000 to 1.000), always use three decimal places.\n\nSTRICT RULES (VIOLATION = CRITICAL ERROR):\n1. STEP 1: If the target is VISIBLE on the screenshot, click EXACTLY in the center of its bounding box.\n2. STEP 2: If the target is NOT VISIBLE, perform ONE intermediate action: scroll, or click a \"More/Menu\" button. Do not hallucinate coordinates.\n3. LOGIC: Every action must have a clear \"Reason\" stating: What is visible, why this action was chosen, and what the expected next step is.\n4. FORMAT: Return ONLY a valid JSON object. No markdown blocks, no conversational text, no explanations outside the JSON.\n5. SUCCESS: Use {\"status\": \"success\"} only if the goal is fully completed and no further interaction is required.\n\nAVAILABLE ACTIONS (JSON ONLY):\n\n- CLICK:\n  {\"action\": \"click\", \"x\": 0.521, \"y\": 0.342, \"normalized\": true, \"reason\": \"The 'Submit' button is visible at these coordinates. Goal is to send the form. Action: click center of button. Expecting a confirmation screen next.\"}\n\n- TYPE TEXT:\n  {\"action\": \"type\", \"text\": \"example_text\", \"x\": 0.180, \"y\": 0.450, \"normalized\": true, \"reason\": \"The email input field is visible. Goal is to enter the recipient address. Action: click and type into the field. Expecting the field to populate and the 'Next' button to become active.\"}\n\n- SCROLL:\n  {\"action\": \"scroll\", \"amount\": -400, \"reason\": \"The 'Payoneer' option is not visible in the current list. Goal is below the fold. Action: scroll down. Expecting the 'Payoneer' button to appear in the next screenshot.\"}\n\n- SUCCESS:\n  {\"status\": \"success\", \"message\": \"The 'Send' button was pressed and the transfer has been successfully initiated.\"}\n\nReturn ONLY the JSON object."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1040,
+        2224
+      ],
+      "id": "1a63f651-8c87-48f8-8a20-44c614da8e3a",
+      "name": "AI Agent3"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/wait-for-load",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ef13069c-95d1-4aa0-bfc7-f146c0b8ec51",
+      "name": "Wait For Load1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -432,
+        2320
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "1eb318dc-a87a-4ca1-8626-a3abbfebe9cb",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "vision_needed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Vision"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "search-url",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "685cc087-2e0f-440c-9549-1d2a1f05e851"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SearchUrl"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b2a49429-809f-49fd-aadc-64f2c1f738b4",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "success",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Success"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6f1f87b8-993a-47a8-9bf5-c0cd16927ca5",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "error",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Error"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0db89682-2508-444f-b997-070eddc5ac3f",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "success",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Action"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        1904
+      ],
+      "id": "5824f35b-4383-4493-bf1e-7d873ccf2e2f",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/screenshot",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "90c3393e-1ea4-443b-b031-0bfe99d5f341",
+      "name": "Get ScreenShot1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        1856
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/search-url",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "={{ $('Code in JavaScript2').item.json.queryType }}",
+              "value": "={{ $json.queryText }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1508216a-4599-4fb3-a4d1-931da95a0d0a",
+      "name": "Search in Edge1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        2048
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "63e963c2-dddc-4a8a-828e-dd5306936e32",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -896,
+        2320
+      ],
+      "webhookId": "f0ca082a-9d4d-4330-b5da-51b4b1a0fd56"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        768,
+        2560
+      ],
+      "id": "e228b502-01f2-4f18-b873-49cc2ebadf98",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3OqrcvutWlQax3Cu",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        2592
+      ],
+      "id": "fceb9951-9089-4dc1-8765-15b6820f4041",
+      "name": "Anthropic Chat Model1",
+      "credentials": {
+        "anthropicApi": {
+          "id": "wpoNO0BvxhTkN3dI",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Get Data').item.json.tgchatid }}",
+        "text": "=ERROR\n{{ $('Code in JavaScript2').item.json.message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -48,
+        1616
+      ],
+      "id": "70b920b1-6cfc-49bd-8ca9-afc3266e6d0c",
+      "name": "Send a text message2",
+      "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
+      "credentials": {
+        "telegramApi": {
+          "id": "58TqkG2KlSXEzLkl",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Enter your URL here",
+        "height": 288,
+        "width": 368,
+        "color": "#CE0909"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -2176,
+        848
+      ],
+      "id": "2eecd719-a69a-4a02-b9a8-b59aa5d2df70",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tab }}",
+                    "rightValue": "browser",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "8aba0f91-0d7a-47f6-90f4-80f3a5808226"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "70f0f371-4018-4fcf-9d53-84550d311d20",
+                    "leftValue": "={{ $json.tab }}",
+                    "rightValue": "indeed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2987331b-279d-47a3-90ab-53f87c3cfba1",
+                    "leftValue": "={{ $json.tab }}",
+                    "rightValue": "linkedin",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1280,
+        1312
+      ],
+      "id": "58ccaac1-b56b-40a7-be99-eab514c490fe",
+      "name": "Switch3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Get Data').item.json.prompt }}",
+        "options": {
+          "systemMessage": "=goal {{ $('Get Data').item.json.prompt }}\n\nINDEED JOB SEARCH MODE (STRICT):\n\n1. Parse ONLY the FIRST 5 jobs from the search results page. Do not collect more than 5.\n\n2. For each job extract this exact structure:\n   {\n     \"title\": \"...\",\n     \"company\": \"...\",\n     \"location\": \"...\",\n     \"link\": \"full clean URL\",\n     \"snippet\": \"short description or salary if available\",\n     \"posted\": \"...\",\n     \"cover_letter\": \"A well-written short response / cover letter (3-6 sentences)\"\n   }\n\n3. Generate \"cover_letter\" intelligently:\n   - If the user prompt contains any information about the candidate's experience, skills, years of experience, technologies or background, use that information to personalize the cover letter.\n   - If the prompt does not contain any experience information, generate a professional, generic but strong cover letter.\n\n4. After collecting exactly 5 jobs, return success.\n\nFinal output must be ONLY this valid JSON (no extra text):\n{\n  \"status\": \"success\",\n  \"jobs\": [ array of 5 jobs with cover_letter inside each ],\n  \"message\": \"Collected 5 jobs and generated cover letters\"\n}\n\nSTRICT RULES:\n- Collect maximum 5 jobs only.\n- Never click into individual job pages. Collect everything from the search results page.\n- Deduplication by link.\n- Use exact coordinates (cx, cy) from the UI-tree.\n- Visibility logic: if v:1 → perform action, if v:0 → scroll first.\n- Output ONLY valid JSON. No explanations, no prose.\n\n\nAVAILABLE ACTIONS: same as your current (search-url, scroll, click, type, clear, etc.)\nAVAILABLE ACTIONS (Only one JSON per response):\n{\"action\": \"clear\", \"x\": NUMBER, \"y\": NUMBER, \"reason\": \"...\"}\n{\"action\": \"click\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"}\n{\"action\": \"type\", \"text\": \"text_to_type\", \"x\": NUMBER_FROM_LIST, \"y\": NUMBER_FROM_LIST, \"reason\": \"...\"} (x,y only if field focus is needed)\n{\"action\": \"key\", \"text\": \"ENTER\", \"reason\": \"...\"}\n{\"action\": \"scroll\", \"amount\": -1000, \"x\": NUMBER, \"y\": NUMBER, \"reason\": \"...\"} (use -1000 to scroll DOWN to the bottom, +1000 to scroll UP to the top)\n{\"action\": \"search-url\", \"url\": \"https://...\", \"reason\": \"...\"} OR {\"action\": \"search-url\", \"q\": \"search query\", \"reason\": \"...\"}\n\n{\"status\": \"success\", \"message\": \"briefly describe what was done or provide requested info\"}\n{\"status\": \"error\", \"message\": \"detailed reason why the goal cannot be achieved\"}\n\nCURRENT SCREEN STRUCTURE (Includes CURRENT_URL and SCREEN_SIZE):\n{{ $('Get UI Tree3').item.json.data }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1344,
+        1216
+      ],
+      "id": "5c3eb95e-54c3-4bfa-b235-5101a5e622ce",
+      "name": "AI Agent6"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/list",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "12d68b85-6556-40d3-94c9-67a479d395d8",
+      "name": "Get UI Tree3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        896,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "={{ $('Code in JavaScript4').item.json.action }}"
+            },
+            {
+              "name": "x",
+              "value": "={{ $('Code in JavaScript4').item.json.x }}"
+            },
+            {
+              "name": "y",
+              "value": "={{ $('Code in JavaScript4').item.json.y }}"
+            },
+            {
+              "name": "isNormalized",
+              "value": "={{ $json.isNormalized }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.text }}"
+            },
+            {
+              "name": "amount",
+              "value": "={{ $json.amount }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "93c52430-f218-4ba3-823b-74ae3e74aa73",
+      "name": "Send Command to Launcher3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2352,
+        1168
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Получаем входные данные от AI Agent\nlet rawContent = $input.first().json.output;\n\ntry {\n    // 1. Очистка от markdown-оберток и лишних символов\n    let cleaned = rawContent\n        .replace(/```json\\s*/gi, '')\n        .replace(/```\\s*$/gm, '')\n        .trim();\n\n    // 2. Извлечение только тела JSON\n    const jsonRegex = /\\{[\\s\\S]*\\}/;\n    const match = cleaned.match(jsonRegex);\n    if (!match) {\n        throw new Error(\"JSON не найден в ответе\");\n    }\n\n    const cleanJson = JSON.parse(match[0]);\n\n    // 3. Обработка статусов\n    if (cleanJson.status === \"success\") {\n        return [{\n            json: {\n                action: \"success\",\n                message: cleanJson.message || \"Done\",\n                jobs: cleanJson.jobs || [],           // ← Главное изменение\n                profiles: [],                         // оставляем для совместимости\n                is_searching: false\n            }\n        }];\n    }\n\n    if (cleanJson.status === \"error\") {\n        return [{\n            json: {\n                action: \"error\",\n                message: cleanJson.message || \"Ошибка\",\n                reason: cleanJson.reason || \"Агент сообщил об ошибке\",\n                is_searching: false\n            }\n        }];\n    }\n\n    if (cleanJson.status === \"searching\") {\n        return [{\n            json: {\n                action: \"vision_needed\",\n                target: cleanJson.target || \"element\",\n                reason: cleanJson.reason || \"Поиск элемента...\",\n                is_searching: true\n            }\n        }];\n    }\n\n    // 4. Обработка конкретных действий (click, type, scroll, search-url и т.д.)\n    if (!cleanJson.action) {\n        throw new Error(\"В ответе отсутствует action или status\");\n    }\n\n    let result = {\n        action: cleanJson.action,\n        reason: cleanJson.reason || \"Выполнение действия\",\n        is_searching: false\n    };\n\n    // Наполнение параметров\n    if (cleanJson.x !== undefined) result.x = parseFloat(cleanJson.x);\n    if (cleanJson.y !== undefined) result.y = parseFloat(cleanJson.y);\n    if (cleanJson.text !== undefined) result.text = cleanJson.text;\n    if (cleanJson.amount !== undefined) result.amount = parseInt(cleanJson.amount, 10);\n\n    // Обработка search-url\n    if (cleanJson.action === \"search-url\") {\n        if (cleanJson.url) {\n            result.queryText = cleanJson.url;\n            result.queryType = \"url\";\n        } else if (cleanJson.q) {\n            result.queryText = cleanJson.q;\n            result.queryType = \"q\";\n        }\n    }\n\n    return [{ json: result }];\n\n} catch (e) {\n    throw new Error(\"Ошибка парсинга JSON от агента: \" + e.message);\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        1248
+      ],
+      "id": "9621ef4f-b6dd-4cb5-8e54-bd742a12ccdc",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $execution.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1840,
+        1552
+      ],
+      "id": "aeda0c6b-bde9-4f70-9521-cd4d11c31441",
+      "name": "Simple Memory3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Goal: [{{ $json.target }}]",
+        "options": {
+          "systemMessage": "=GOAL: [{{ $json.target }}]\n\nYou are a Visual Screen Analyzer for mobile/web interfaces. You are provided with a screenshot and a target goal. Your task is to return exactly ONE JSON action that brings you closer to that goal.\n\nCOORDINATE SYSTEM: Normalized (0.000 to 1.000), always use three decimal places.\n\nSTRICT RULES (VIOLATION = CRITICAL ERROR):\n1. STEP 1: If the target is VISIBLE on the screenshot, click EXACTLY in the center of its bounding box.\n2. STEP 2: If the target is NOT VISIBLE, perform ONE intermediate action: scroll, or click a \"More/Menu\" button. Do not hallucinate coordinates.\n3. LOGIC: Every action must have a clear \"Reason\" stating: What is visible, why this action was chosen, and what the expected next step is.\n4. FORMAT: Return ONLY a valid JSON object. No markdown blocks, no conversational text, no explanations outside the JSON.\n5. SUCCESS: Use {\"status\": \"success\"} only if the goal is fully completed and no further interaction is required.\n\nAVAILABLE ACTIONS (JSON ONLY):\n\n- CLICK:\n  {\"action\": \"click\", \"x\": 0.521, \"y\": 0.342, \"normalized\": true, \"reason\": \"The 'Submit' button is visible at these coordinates. Goal is to send the form. Action: click center of button. Expecting a confirmation screen next.\"}\n\n- TYPE TEXT:\n  {\"action\": \"type\", \"text\": \"example_text\", \"x\": 0.180, \"y\": 0.450, \"normalized\": true, \"reason\": \"The email input field is visible. Goal is to enter the recipient address. Action: click and type into the field. Expecting the field to populate and the 'Next' button to become active.\"}\n\n- SCROLL:\n  {\"action\": \"scroll\", \"amount\": -400, \"reason\": \"The 'Payoneer' option is not visible in the current list. Goal is below the fold. Action: scroll down. Expecting the 'Payoneer' button to appear in the next screenshot.\"}\n\n- SUCCESS:\n  {\"status\": \"success\", \"message\": \"The 'Send' button was pressed and the transfer has been successfully initiated.\"}\n\nReturn ONLY the JSON object."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2592,
+        1152
+      ],
+      "id": "9e235dd1-82b9-465d-9cb1-effdb7ef9260",
+      "name": "AI Agent7"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/wait-for-load",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "30984cd0-7828-4c28-9584-ce15527255db",
+      "name": "Wait For Load3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1120,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "1eb318dc-a87a-4ca1-8626-a3abbfebe9cb",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "vision_needed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Vision"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "search-url",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "685cc087-2e0f-440c-9549-1d2a1f05e851"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SearchUrl"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b2a49429-809f-49fd-aadc-64f2c1f738b4",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "success",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Success"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6f1f87b8-993a-47a8-9bf5-c0cd16927ca5",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "error",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Error"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0db89682-2508-444f-b997-070eddc5ac3f",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "success",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Action"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1904,
+        832
+      ],
+      "id": "26a562d9-bf25-4c88-b00c-ed637ba4b21d",
+      "name": "Switch4"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/screenshot",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "222ff363-982c-4717-9693-82c1f75cacf2",
+      "name": "Get ScreenShot3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2352,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('GLOBAL_CONFIG').item.json.url }}/search-url",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "={{ $('Code in JavaScript4').item.json.queryType }}",
+              "value": "={{ $json.queryText }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Stealth-Token",
+              "value": "={{ $('GLOBAL_CONFIG').item.json.authToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b74fe0b9-71ce-4639-aa12-f572dc2b2745",
+      "name": "Search in Edge3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2352,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "ae63f80d-b97b-4d71-86d2-a82e349def8f",
+      "name": "Wait3",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        1248
+      ],
+      "webhookId": "f0ca082a-9d4d-4330-b5da-51b4b1a0fd56"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2272,
+        1520
+      ],
+      "id": "1b8040a7-d564-4aa0-b8bf-01790a2476c4",
+      "name": "Google Gemini Chat Model3",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3OqrcvutWlQax3Cu",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1648,
+        1552
+      ],
+      "id": "e3ce4097-df72-41df-b26a-cc42c2ca657a",
+      "name": "Anthropic Chat Model3",
+      "credentials": {
+        "anthropicApi": {
+          "id": "wpoNO0BvxhTkN3dI",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Get Data').item.json.tgchatid }}",
+        "text": "=ERROR\n{{ $('Code in JavaScript4').item.json.message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        816
+      ],
+      "id": "8e1b743b-e69e-4d15-8ae6-5ae45c6da589",
+      "name": "Send a text message5",
+      "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
+      "credentials": {
+        "telegramApi": {
+          "id": "58TqkG2KlSXEzLkl",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const jobs = $input.first().json.jobs || [];\nlet messages = [];\nlet currentMessage = `✅ Found ${jobs.length} vacancies\\n`;\ncurrentMessage += `Date: ${new Date().toLocaleString('en-US')}\\n\\n`;\ncurrentMessage += `${'═'.repeat(30)}\\n\\n`;\n\njobs.forEach((job, i) => {\n    let jobText = `${i + 1}. ${job.title}\\n`;\n    jobText += `${job.company} — ${job.location}\\n\\n`;\n    \n    if (job.snippet && job.snippet.trim() !== '') {\n        jobText += `${job.snippet}\\n\\n`;\n    }\n    \n    jobText += `Cover Letter:\\n${job.cover_letter || 'Not generated'}\\n\\n`;\n    jobText += `🔗 ${job.link}\\n`;\n    jobText += `${'─'.repeat(30)}\\n\\n`;\n\n    if ((currentMessage + jobText).length > 3800) {\n        messages.push(currentMessage.trim());\n        currentMessage = jobText;\n    } else {\n        currentMessage += jobText;\n    }\n});\n\nif (currentMessage.trim() !== '') {\n    messages.push(currentMessage.trim());\n}\n\n// Возвращаем КАЖДОЕ сообщение как отдельный item\nreturn messages.map((text, index) => ({\n    json: {\n        text: text,\n        part: index + 1,\n        totalParts: messages.length,\n        isLast: index === messages.length - 1\n    }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        816
+      ],
+      "id": "674babf6-0604-454c-a7f7-65bf7d077abd",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Get Data').item.json.tgchatid }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1424,
+        752
+      ],
+      "id": "889de658-ce77-49ee-93a8-de5fc0810b76",
+      "name": "Send a text message6",
+      "webhookId": "09d3a56e-c5ef-41a5-a32b-5ade8081ef10",
+      "credentials": {
+        "telegramApi": {
+          "id": "58TqkG2KlSXEzLkl",
+          "name": "Telegram account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -749,7 +1807,7 @@
       "main": [
         [
           {
-            "node": "Get Prompt",
+            "node": "Get Data",
             "type": "main",
             "index": 0
           }
@@ -789,11 +1847,421 @@
         ]
       ]
     },
-    "Get Prompt": {
+    "Get Data": {
+      "main": [
+        [
+          {
+            "node": "Switch3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Send a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get UI Tree1": {
+      "main": [
+        [
+          {
+            "node": "Wait For Load1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Command to Launcher1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "AI Agent3",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Load1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Get ScreenShot1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search in Edge1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Command to Launcher1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ScreenShot1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Edge1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get UI Tree1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch3": {
       "main": [
         [
           {
             "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent6": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get UI Tree3": {
+      "main": [
+        [
+          {
+            "node": "Wait For Load3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Command to Launcher3": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Switch4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory3": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent6",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "AI Agent7",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent7": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Load3": {
+      "main": [
+        [
+          {
+            "node": "AI Agent6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch4": {
+      "main": [
+        [
+          {
+            "node": "Get ScreenShot3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search in Edge3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Command to Launcher3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ScreenShot3": {
+      "main": [
+        [
+          {
+            "node": "AI Agent7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Edge3": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "Get UI Tree3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent7",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent6",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Send a text message6",
             "type": "main",
             "index": 0
           }
@@ -804,13 +2272,12 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate",
-    "availableInMCP": false
+    "binaryMode": "separate"
   },
-  "versionId": "542b218f-6207-4d4a-87e5-4fc2b53a4458",
+  "versionId": "811b89f7-49e9-4d8d-9eb2-e71ff6b67cca",
   "meta": {
     "instanceId": "314cb5bde560032b03f26bdad655f416b96b477462ff453685287bd85f4d2e11"
   },
-  "id": "LtoIpHzgoyDA1Dzm",
+  "id": "sChzwY1PsExyRuyX",
   "tags": []
 }
