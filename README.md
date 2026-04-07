@@ -93,12 +93,161 @@ On the main screen you will see three workflow tabs:
 
 - The bot will send you a message with the search results in Telegram
 
+## 📤 Output Examples
+
+<details>
+<summary><strong>Browser Tab</strong> — weather in Belgrade</summary>
+
+<br>
+
+**Input:** `weather in belgrade`
+
+**Result:**
+```
+Current weather in Belgrade, Serbia: 12°C (Feels like 11°C), Mostly cloudy.
+Wind: 6 km/h from NW · Humidity: 62% · Visibility: 20 km · Pressure: 1017 mb
+Today: High 18°C / Low 6°C — light rain showers expected
+Extended: 12–23°C over the next 10 days
+
+*This message was sent automatically with n8n*
+```
+
+
+</details>
+
 ---
 
-## ⚠️ Notes & Troubleshooting
+<details>
+<summary><strong>Indeed Scraper</strong> — nurse in London</summary>
+
+<br>
+
+**Input:** `nurse in london`
+
+**Result:**
+```
+✅ Found 5 vacancies
+Date: 4/7/2026, 9:49:29 PM
+
+══════════════════════════════
+
+1. Staff Nurse - Surgery Centre
+Welbeck — London W1G
+
+State-of-the-art private day surgery centre with three laminar flow operating theatres
+
+Cover Letter:
+I am writing to express my strong interest in the Staff Nurse position at Welbeck Surgery Centre. As a dedicated registered nurse with experience in surgical care, I am excited about the opportunity to work in your state-of-the-art facility with three laminar flow operating theatres. My commitment to providing exceptional patient care aligns perfectly with Welbeck's mission to deliver outstanding surgical services. I am confident that my clinical skills and compassionate approach would make me a valuable addition to your growing team in central London.
+
+🔗 https://uk.indeed.com/rc/clk?jk=59332d09ff418189&bb=z4JSFdEgR3f-KNfc4dExguGTksAlHP9s3iIFtBMQR8rB63AvP2V0QrAyC65nisscpkKOvm8kB4wD-tkMcKOJylGRDcFNdYbztjDmbXO9qSo8DtsGf9SNxJvqkc83Qz&xkcb=SoB867M3l00lQLT5U50LbzkdCdPP&fccid=011f3388adf5b229&vjs=3
+──────────────────────────────
+
+2. Registered Nurse UK
+Balmung Medical UK Ltd. — London W1U
+
+Company car, Flexible schedule
+
+Cover Letter:
+I am very interested in the Registered Nurse position with Balmung Medical UK Ltd. The opportunity to work with flexible scheduling and company car benefits is highly appealing. As a registered nurse, I bring strong clinical expertise and a patient-centered approach to healthcare delivery. I am eager to contribute my skills to your team and provide high-quality nursing care across London. I believe my professional dedication and adaptability would make me an excellent fit for this role.
+
+🔗 https://uk.indeed.com/rc/clk?jk=d382fd6ab87d6926&bb=z4JSFdEgR3f-KNfc4dExgqY1GGYf30cfglmV0gl7-BOzgDUG2zZhcrhIpGGfpCqEHxw0Yv95yuUi-RXHatcs4hFfLLZNjnpUfmcUndNcG3haMouKuKecha5xYXcWP&xkcb=SoDI67M3l00lQLT5U50KbzkdCdPP&fccid=de3ee3357611bfe5&cmp=Balmung-Medical-UK-Ltd.&ti=Registered+Nurse&vjs=3
+──────────────────────────────
+
+3. Staff Nurse Emergency Department
+Imperial College Healthcare NHS Trust — London W2
+
+Emergency Department position at prestigious NHS Trust
+
+Cover Letter:
+I am writing to apply for the Staff Nurse position in the Emergency Department at Imperial College Healthcare NHS Trust. Working in emergency care at one of London's most prestigious NHS trusts represents an incredible opportunity to develop my skills in fast-paced, critical care environments. I am passionate about emergency nursing and thrive in challenging situations where quick thinking and clinical expertise are essential. My commitment to patient safety and evidence-based practice would enable me to make meaningful contributions to your emergency department team.
+
+🔗 https://uk.indeed.com/rc/clk?jk=53ff2933789a403b&bb=z4JSFdEgR3f-KNfc4dExgsLJeuxcGwrecWeAOFUYdZeQULQ-UCBYCrn9lEpQ9W-7oGt7lWHC86qqNoVc-HicmDwKjg63-6gOViAc6mliIfZrKI2TJUlOe9hCZwg8wm2&xkcb=SoBV67M3l00lQLT5U50JbzkdCdPP&fccid=54ea7ad09962ab3c&vjs=3
+──────────────────────────────
+
+This message was sent automatically with n8n
+
+4. Registered Nurse (RGN) - Bank - Care Home
+Barchester Healthcare — Sydenham SE26 6B
+
+Bank position in care home setting
+
+Cover Letter:
+I am interested in the Registered Nurse Bank position with Barchester Healthcare. The flexibility of bank work combined with the rewarding nature of care home nursing appeals to me greatly. I am passionate about providing dignified, person-centered care to elderly residents and understand the unique challenges and rewards of working in residential care settings. My clinical skills, compassionate nature, and ability to build meaningful relationships with residents would enable me to deliver exceptional care as part of your team in Sydenham.
+
+🔗 https://uk.indeed.com/rc/clk?jk=c94b0f47f1524a99&bb=z4JSFdEgR3f-KNfc4dExgj94ryvBe2rW85EiZ2AiW6TuTZNm6Znb-Kfcst1OjahplTRtpHjqhZSlsfXDu4lw7Uox3aA9LkcWu8zgBxUyVx6WQHcLX9DIq89nU3ShP52c&xkcb=SoDh67M3l00lQLT5U50IbzkdCdPP&fccid=13ceb02266f23418&vjs=3
+──────────────────────────────
+
+5. Travel Clinic Nurse - Central London
+Fleet Street Clinic — London
+
+Often responds within 3 days
+
+Cover Letter:
+I am writing to express my interest in the Travel Clinic Nurse position at Fleet Street Clinic in Central London. This specialized role in travel health represents an exciting opportunity to utilize my nursing expertise in preventive care and patient education. I am knowledgeable about vaccination protocols, travel health risks, and international health requirements. My strong communication skills and attention to detail would ensure patients receive comprehensive pre-travel health consultations and appropriate immunizations. I would be delighted to contribute to your team's mission of keeping travelers healthy and safe.
+
+🔗 https://uk.indeed.com/rc/clk?jk=36b27aeca28ba2f6&bb=z4JSFdEgR3f-KNfc4dExgi7qz1uyDcfm2GZPdkReF6NjLMjH9wMuZJldbvXf0J312UD-mZpFsT6KZmf1QUsaMRUMJVoSrghm5ROzxDJgJc4bn27VxfixQmwvABphZ1&xkcb=SoBv67M3l00lQLT5U50PbzkdCdPP&fccid=7b70c33aeaeeaf4a&cmp=Whitby%2526Co&ti=Travel+Nurse&vjs=3
+──────────────────────────────
+
+This message was sent automatically with n8n
+```
+</details>
+
+---
+
+<details>
+<summary><strong>LinkedIn Scraper</strong> — marketing in New York &nbsp;·&nbsp; 5 profiles found</summary>
+
+<br>
+
+**Input:** `linkedin marketing in new york`
+**Result:** a .txt file containing
+```
+Profiles found: 5
+Date: 4/7/2026, 9:55:35 PM
+========================================
+
+1. Nikki Reyes
+   Title: Chief Marketing Officer at Ripple Street
+   Location: —
+   Link: https://www.linkedin.com/in/nikkirossreyes
+
+2. Content Marketing & Strategies
+   Title: New York
+   Location: —
+   Link: https://www.linkedin.com/in/content-marketing-strategies-57b87391
+
+3. Sky Lee
+   Title: Marketing Manager at Instacart
+   Location: —
+   Link: https://www.linkedin.com/in/dayeskylee
+
+4. Amanda Dempsey
+   Title: Waldorf Astoria New York
+   Location: —
+   Link: https://www.linkedin.com/in/amandadempsey
+
+5. Bradley Gale
+   Title: Marketing Manager with the New York
+   Location: —
+   Link: https://www.linkedin.com/in/bradley-gale-0224aa162
+```
+
+</details>
+
+---
+
+## ⚠️ Notes
 
 - Make sure the agent and Edge are running **before** executing the workflow
 - Go to settings (the flower icon at the top right of the main screen) to download a new workflow
+
+## 🚫 Troubleshooting
+- "Problem in node 'Check Health'" Error
+1. Make sure the URL in GLOBAL_CONFIG matches the URL in your app and 
+2. Make sure your agent is running
+
+- Error in sub-node 'Anthropic Chat Model'
+1. Add your Anthropic credentials to the node
 
 ## API (GET)
 Base URL (default): `http://127.0.0.1:5050`
