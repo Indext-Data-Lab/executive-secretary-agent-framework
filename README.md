@@ -1,47 +1,101 @@
 # Indext Stealth Launcher
+<p align="center">
+<img src="docs/preview.png" width="600" height="650">
+</p>
+A Windows-based launcher with a local HTTP agent that programmatically controls Microsoft Edge (click, input, scroll).
 
-![Indext Stealth Launcher](docs/preview.png)
-
-Windows launcher + local HTTP agent that can control Microsoft Edge (click, type, scroll) and provide UI/DOM element listings for automation workflows (n8n).
-
-## What you do
-
-1. Start the launcher (one instance runs in the tray).
-2. On the Dashboard you have **three workflow tabs**:
-   - **Browser (Beta)**: a general “do this in the browser” instruction.
-   - **Indeed Scraper**: enter a **job title**.
-   - **Linkedin Scraper**: enter an **agency name / participants**.
-3. Save the prompt for the selected tab.
-4. In **n8n**, run the workflow — it will continue the process and call this agent via HTTP.
+It exposes UI/DOM element data, enabling reliable browser automation workflows in n8n.
 
 ## Requirements
-
 - Windows 10/11
 - .NET 8 (Windows)
 - Microsoft Edge
 
-## Run
+## Before you start 
 
-- Download the latest **Release** build (recommended), then run `Indext.Stealth.Launcher.exe`.
+Make sure you have:
+- Anthropic API key
+- Telegram bot created via @BotFather and its API key
 
-- From source:
+---
 
-```bash
-dotnet run --project Indext.Stealth.Launcher/Indext.Stealth.Launcher.csproj
-```
+# 🚀 Quick Start Guide
 
-- Or run the built exe from `Indext.Stealth.Launcher/bin/.../net8.0-windows/`.
+> Get up and running in 5 steps
 
-## n8n setup (high level)
+---
 
-1. Complete the launcher setup steps. The workflow can be **generated/exported from the launcher**.
-2. Import the generated workflow into n8n.
-3. Run the workflow from **n8n** (n8n is the orchestrator).
-4. If your agent URL changes (tunnel regenerated / new URL), update the base URL in the workflow config node (for example `GLOBAL_CONFIG`) and run again:
-   - Local: `http://host.docker.internal:5050/`
-   - Remote: your tunnel URL
-5. Any required credentials are configured in the **agent/launcher** (Settings), not inside the browser.
+## Step 1 — Launch the App
 
+- Start the launcher *(only one instance can run at a time)*
+
+<img src="Resources/guide_1.jpg" width="350" height="300">
+
+- Choose a launch method: for quick testing → use **cloudflared**
+
+<img src="Resources/guide_2.jpg" width="350" height="300">
+
+- Enter your Telegram credentials when prompted
+
+<img src="Resources/guide_3.jpg" width="350" height="300">
+
+- Download the custom workflow
+
+<img src="Resources/guide_4.jpg" width="350" height="300">
+
+---
+
+## Step 2 — Choose a Workflow
+
+![Workflow tabs](Resources/guide_5.jpg)
+
+On the main screen you will see three workflow tabs:
+
+| Tab | Description |
+|-----|-------------|
+| **Browser** *(Beta)* | General browser automation tasks (e.g. "do this on a website") |
+| **Indeed Scraper** | Enter a job title to collect job listings |
+| **LinkedIn Scraper** | Enter an agency name or participants to collect profiles/data |
+
+---
+
+## Step 3 — Save Your Prompt
+
+- After entering your input, click **Save changes** for the selected tab
+- This ensures the workflow uses your data
+
+# ➡️ Click "Start Edge" and "Start Agent"
+
+---
+
+## Step 4 — Set Up n8n Workflow
+
+- Open **n8n** in your browser and import the `stealth-workflow`
+
+**Required manual configuration:**
+
+| Node | Action |
+|------|--------|
+| **GLOBAL_CONFIG** | Replace the tunnel URL with your cloudflared tunnel link *(get the address from the main screen)* |
+| **Anthropic Chat Model** | Add your credentials (API key) |
+| **Send a text message** | Add your credentials (API key) |
+
+---
+
+## Step 5 — Run the Workflow
+
+- Click **Execute Workflow** in n8n
+- The automation will start based on your selected workflow and inputs
+
+# What should happen
+
+- The bot using the credentials you provided will send you a message with the search results
+
+---
+
+## ⚠️ Notes & Troubleshooting
+
+- Make sure the agent and Edge are running **before** executing the workflow
 ## API (GET)
 
 Base URL (default): `http://127.0.0.1:5050`
