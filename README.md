@@ -64,13 +64,13 @@ On the main screen you will see three workflow tabs:
 - After entering your input, click **Save changes** for the selected tab
 - This ensures the workflow uses your data
 
-# ➡️ Click "Start Edge" and "Start Agent"
+# ➡️ Click "Start Edge" and "Start Agent" ⬅️
 
 ---
 
 ## Step 4 — Set Up n8n Workflow
 
-- Open **n8n** in your browser and import the `stealth-workflow`
+- Open **n8n** in your browser and import the `stealth-workflow` you downloaded earlier
 
 **Required manual configuration:**
 
@@ -79,6 +79,8 @@ On the main screen you will see three workflow tabs:
 | **GLOBAL_CONFIG** | Replace the tunnel URL with your cloudflared tunnel link *(get the address from the main screen)* |
 | **Anthropic Chat Model** | Add your credentials (API key) |
 | **Send a text message** | Add your credentials (API key) |
+
+![Nodes](Resources/n8n_1.png)
 
 ---
 
@@ -89,19 +91,19 @@ On the main screen you will see three workflow tabs:
 
 # What should happen
 
-- The bot using the credentials you provided will send you a message with the search results
+- The bot will send you a message with the search results in Telegram
 
 ---
 
 ## ⚠️ Notes & Troubleshooting
 
 - Make sure the agent and Edge are running **before** executing the workflow
-## API (GET)
+- Go to settings (the flower icon at the top right of the main screen) to download a new workflow
 
+## API (GET)
 Base URL (default): `http://127.0.0.1:5050`
 
 ### Status / data
-
 - `/status` — JSON server status
 - `/mydata` — JSON with the **selected dashboard tab** and its prompt:
   - `tab`: `browser` | `indeed` | `linkedin`
@@ -111,14 +113,12 @@ Base URL (default): `http://127.0.0.1:5050`
 - `/shutdown` — stop the server
 
 ### Content / vision
-
 - `/list` — UI/DOM element list (+ URL/tab if CDP enabled)
 - `/screenshot` — screenshot (PNG)
 - `/wait-for-load?timeout=30000&settle=600` — wait for page load
 - `/search-url?url=https://example.com` or `/search-url?q=your+query` — navigate (requires CDP)
 
 ### Actions (query)
-
 - `/?x=100&y=200` — click at x,y
 - `/?action=type&text=Hello` — type at current focus (or provide x,y to click first)
 - `/?action=key&text=ENTER` — press key
@@ -127,9 +127,7 @@ Base URL (default): `http://127.0.0.1:5050`
 - `/?action=clear&x=208&y=235` — click then Ctrl+A + Backspace
 
 ## Config
-
 The launcher saves settings to `config.json` next to the exe. If `authToken` is set, all requests must include header `X-Stealth-Token`.
 
 ## Notes / legal
-
 This project is intended for testing, accessibility automation, and workflow integration. Always comply with the target website’s terms of service.
