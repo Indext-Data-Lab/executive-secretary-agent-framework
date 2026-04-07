@@ -10,6 +10,11 @@ namespace Indext.Stealth.Launcher;
 internal static class SingleInstanceActivator
 {
     private const int SW_RESTORE = 9;
+    private const int SW_SHOW = 5;
+
+    private const int GWL_EXSTYLE = -20;
+    private const long WS_EX_TOOLWINDOW = 0x00000080L;
+    private const long WS_EX_APPWINDOW = 0x00040000L;
 
     public static void TryActivateExisting()
     {
@@ -31,6 +36,8 @@ internal static class SingleInstanceActivator
                 AllowSetForegroundWindow(unchecked((uint)-1));
 
                 ShowWindow(hWnd, SW_RESTORE);
+                // If the app is hidden to tray (WPF Hide()), SW_RESTORE may not show it.
+                ShowWindow(hWnd, SW_SHOW);
                 SetForegroundWindow(hWnd);
                 return;
             }
@@ -43,8 +50,8 @@ internal static class SingleInstanceActivator
 
     private static IntPtr FindBestWindow(int processId)
     {
-        IntPtr matchTitle = IntPtr.Zero;
-        IntPtr fallback = IntPtr.Zero;
+        IntPtr best = IntPtr.Zero;
+        int bestScore = int.MinValue;
 
         EnumWindows(
             (hWnd, _) =>
@@ -64,19 +71,31 @@ internal static class SingleInstanceActivator
                 var sb = new StringBuilder(len + 1);
                 _ = GetWindowText(hWnd, sb, sb.Capacity);
                 string title = sb.ToString();
-                if (title.Contains("Indext Stealth", StringComparison.OrdinalIgnoreCase))
-                {
-                    matchTitle = hWnd;
-                    return false;
-                }
 
-                if (fallback == IntPtr.Zero)
-                    fallback = hWnd;
+                // Prefer real app window over splash/tool windows.
+                long exStyle = GetWindowLongPtr(hWnd, GWL_EXSTYLE).ToInt64();
+                bool isTool = (exStyle & WS_EX_TOOLWINDOW) != 0;
+                bool isApp = (exStyle & WS_EX_APPWINDOW) != 0;
+                bool isVisible = IsWindowVisible(hWnd);
+                bool titleMatch = title.Contains("Indext Stealth", StringComparison.OrdinalIgnoreCase) ||
+                                  title.Contains("Indext", StringComparison.OrdinalIgnoreCase);
+
+                int score = 0;
+                if (titleMatch) score += 50;
+                if (isVisible) score += 20;
+                if (isApp) score += 10;
+                if (isTool) score -= 40;
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = hWnd;
+                }
                 return true;
             },
             IntPtr.Zero);
 
-        return matchTitle != IntPtr.Zero ? matchTitle : fallback;
+        return best;
     }
 
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
@@ -104,6 +123,12 @@ internal static class SingleInstanceActivator
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
 
     [DllImport("user32.dll")]
     private static extern bool AllowSetForegroundWindow(uint dwProcessId);
