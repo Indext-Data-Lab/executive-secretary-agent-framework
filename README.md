@@ -1,5 +1,7 @@
 # Indext Stealth Launcher
 
+![Indext Stealth Launcher](docs/preview.png)
+
 Windows launcher + local HTTP agent that can control Microsoft Edge (click, type, scroll) and provide UI/DOM element listings for automation workflows (n8n).
 
 ## What you do
