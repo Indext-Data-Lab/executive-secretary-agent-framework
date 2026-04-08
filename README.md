@@ -1,10 +1,12 @@
 # Indext Stealth Launcher
+ 
 <p align="center">
-<img src="docs/preview.png" width="600" height="650">
+  <img src="docs/preview.png" width="600" height="650">
 </p>
-A Windows-based launcher with a local HTTP agent that programmatically controls Microsoft Edge (click, input, scroll).
-
-It exposes UI/DOM element data, enabling reliable browser automation workflows in n8n.
+ 
+A Windows app that turns Microsoft Edge into a programmable browser — and connects it to n8n via a local HTTP agent. Instead of fragile selectors, you get live DOM/UI element data so Claude can reason about page state and act like a human.
+ 
+Ships with three ready-made n8n workflows: a general **browser agent**, **an Indeed job scraper**, and **a LinkedIn profile scraper**. Results land in your **Telegram**.
 
 ## Requirements
 - Windows 10/11
@@ -16,6 +18,15 @@ It exposes UI/DOM element data, enabling reliable browser automation workflows i
 Make sure you have:
 - Anthropic API key
 - Telegram bot created via @BotFather and its API key
+
+---
+
+## Need help setting up or customizing?
+
+We can configure the workflows for your use case, connect additional data sources,
+or build custom scrapers on top of this stack.
+
+→ [Reach out](https://indext.io/)
 
 ---
 
@@ -252,34 +263,45 @@ Date: 4/7/2026, 9:55:35 PM
 - Too many requests
 1. Try executing the workflow later
 
-## API (GET)
+---
+
+## API Reference
+ 
 Base URL (default): `http://127.0.0.1:5050`
-
-### Status / data
-- `/status` — JSON server status
-- `/mydata` — JSON with the **selected dashboard tab** and its prompt:
-  - `tab`: `browser` | `indeed` | `linkedin`
-  - `prompt`: the saved text for the selected tab
-  - `tgchatid`: saved Telegram Chat ID (if configured)
-- `/help` — plain text list of commands
-- `/shutdown` — stop the server
-
+ 
+### Status
+ 
+| Endpoint | Returns |
+|----------|---------|
+| `GET /status` | Server status (JSON) |
+| `GET /mydata` | Selected tab, saved prompt, Telegram chat ID |
+| `GET /help` | Plain text command list |
+| `GET /shutdown` | Stop the server |
+ 
 ### Content / vision
-- `/list` — UI/DOM element list (+ URL/tab if CDP enabled)
-- `/screenshot` — screenshot (PNG)
-- `/wait-for-load?timeout=30000&settle=600` — wait for page load
-- `/search-url?url=https://example.com` or `/search-url?q=your+query` — navigate (requires CDP)
-
-### Actions (query)
-- `/?x=100&y=200` — click at x,y
-- `/?action=type&text=Hello` — type at current focus (or provide x,y to click first)
-- `/?action=key&text=ENTER` — press key
-- `/?action=scroll&amount=-120` — scroll at current cursor
-- `/?action=scroll&x=640&y=420&amount=-120` — move to x,y, then scroll
-- `/?action=clear&x=208&y=235` — click then Ctrl+A + Backspace
-
-## Config
-The launcher saves settings to `config.json` next to the exe. If `authToken` is set, all requests must include header `X-Stealth-Token`.
+ 
+| Endpoint | Returns |
+|----------|---------|
+| `GET /list` | UI/DOM element list (+ URL/tab if CDP enabled) |
+| `GET /screenshot` | Page screenshot (PNG) |
+| `GET /wait-for-load?timeout=30000&settle=600` | Wait for page load |
+| `GET /search-url?url=https://example.com` | Navigate to URL (requires CDP) |
+| `GET /search-url?q=your+query` | Navigate via search query |
+ 
+### Actions
+ 
+| Endpoint | Action |
+|----------|--------|
+| `GET /?x=100&y=200` | Click at coordinates |
+| `GET /?action=type&text=Hello` | Type at current focus (add x,y to click first) |
+| `GET /?action=key&text=ENTER` | Press a key |
+| `GET /?action=scroll&amount=-120` | Scroll at current cursor |
+| `GET /?action=scroll&x=640&y=420&amount=-120` | Move to x,y, then scroll |
+| `GET /?action=clear&x=208&y=235` | Click then Ctrl+A + Backspace |
+ 
+### Auth
+ 
+If `authToken` is set in `config.json`, all requests must include the header `X-Stealth-Token`.
 
 ## Notes / legal
 This project is intended for testing, accessibility automation, and workflow integration. Always comply with the target website’s terms of service.
