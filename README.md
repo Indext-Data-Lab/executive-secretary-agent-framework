@@ -249,6 +249,9 @@ Date: 4/7/2026, 9:55:35 PM
 - Error in sub-node 'Anthropic Chat Model'
 1. Add your Anthropic credentials to the node
 
+- Too many requests
+1. Try executing the workflow later
+
 ## API (GET)
 Base URL (default): `http://127.0.0.1:5050`
 
