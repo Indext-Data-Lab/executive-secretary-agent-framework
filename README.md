@@ -8,7 +8,7 @@ A Windows app that turns Microsoft Edge into a programmable browser — and conn
  
 Ships with three ready-made n8n workflows: a general **browser agent**, **an Indeed job scraper**, and **a LinkedIn profile scraper**. Results land in your **Telegram**.
 
- ➡️ [Read the case full study here](https://indext.io/tpost/g894auiz51-indext-stealth-launcher-windows-ai-agent)
+ ➡️ [Read the case study here](https://indext.io/tpost/g894auiz51-indext-stealth-launcher-windows-ai-agent)
 
 ## Requirements
 - Windows 10/11
